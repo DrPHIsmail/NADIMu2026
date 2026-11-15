@@ -104,7 +104,7 @@ try {
   await step('supervisor dashboard updates by itself (no click)', async () => {
     await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 1 premis)'), null, { timeout: 30000 });
     const symp = await admin.textContent('#kpiCards');
-    if (!/5\. Kes bergejala\s*1/.test(symp.replace(/\s+/g, ' '))) throw new Error(`symptomatic not shown: ${symp}`);
+    if (!/Kes bergejala dikesan\s*1\s*orang/.test(symp.replace(/\s+/g, ' '))) throw new Error(`symptomatic not shown: ${symp}`);
   });
 
   let portal;
@@ -185,7 +185,7 @@ try {
     await admin.click('#btnRefresh');
     await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 3 premis)'));
     const cards = (await admin.textContent('#metricCards')).replace(/\s+/g, ' ');
-    if (!/A\. Premis unik 3/.test(cards) || !/B\. Lawatan fizikal 4/.test(cards)) throw new Error(`metric cards: ${cards}`);
+    if (!/Premis didaftar 3 premis/.test(cards) || !/Lawatan fizikal 4 /.test(cards)) throw new Error(`metric cards: ${cards}`);
   });
 
   await step('Bahagian D verification locks field entry', async () => {

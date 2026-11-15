@@ -23,7 +23,7 @@ Indikator dikira **per premis**, bukan per lawatan. Satu premis boleh ada bebera
 - **Status terkini** ialah status lawatan terakhir mengikut masa pelayan merekodkannya.
 - **Pernah dilawati** bermaksud ada sekurang-kurangnya satu lawatan Kod 1.
 
-## Indikator utama (kad 1–6)
+## Indikator utama (6 kad skor)
 
 | # | Indikator | Takrif CALC_V1 |
 |---|---|---|
@@ -33,23 +33,23 @@ Indikator dikira **per premis**, bukan per lawatan. Satu premis boleh ada bebera
 | | ↳ berkunci / kosong / enggan | Tidak pernah dilawati dan status terkini Kod 2 / 3 / 4 |
 | | ↳ belum | Premis tanpa sebarang lawatan sah, contohnya semua lawatannya telah dibatalkan |
 | 4 | **Penduduk diperiksa** (`penduduk`) | Jumlah penghuni yang disaring pada **lawatan Kod 1 terkini** setiap premis. Lawatan semula tidak menggandakan bilangan. |
-| 5 | **Kes bergejala** (`bergejala`) | Bagi setiap premis, bilangan bergejala **tertinggi** antara lawatannya, kemudian dijumlahkan |
+| 5 | **Kes bergejala dikesan** (`bergejala`) | Bagi setiap premis, bilangan bergejala **tertinggi** antara lawatannya, kemudian dijumlahkan |
 | 6 | **Rujukan & sampel** (`rujukan`, `sampel`) | Seperti bergejala: nilai tertinggi per premis, dijumlahkan |
 | | **Pencapaian liputan ACD** (`liputan_pct`) | `round(100 × dilawati / lokaliti)`, dibundarkan menjauhi sifar pada .5 (contoh 6/11 = 54.5 → 55%). Tiada nilai jika lokaliti = 0. Sasaran paparan: ≥ 80% (lencana hijau). |
 
 Identiti `tidak_dilawati = berkunci + kosong + enggan + belum` sentiasa benar kerana setiap premis dalam lokaliti jatuh ke tepat satu kumpulan. Kumpulan itu ditentukan oleh "pernah dilawati" dan status terkini. Sebagai contoh, premis Kod 2 yang kemudian dilawati semula dengan Kod 1 dikira **dilawati**, bukan berkunci.
 
-## Bahagian C dan kad ringkasan (A–D)
+## Bahagian C dan 4 kad ringkasan
 
 | Indikator | Takrif |
 |---|---|
 | Takungan / Abate / Risalah | Bilangan **premis** yang pernah direkodkan takungan berpotensi Aedes / tindakan Abate / risalah. Nota: kotak *Risalah* ditanda secara lalai bila Kod 1 dipilih, dan petugas boleh menyahtanda. |
-| A. Premis unik (`premis_unik`) | Semua premis (selepas gabungan pendua), **termasuk** lot kosong |
+| Premis didaftar (`premis_unik`) | Semua premis (selepas gabungan pendua), **termasuk** lot kosong |
 | ↳ perlu semakan pendua (`perlu_semakan`) | Premis yang ditanda sebagai kemungkinan pendua alamat dan belum disemak penyelia |
-| B. Lawatan fizikal (`lawatan_fizikal`) | Bilangan lawatan sah (tidak dibatalkan), termasuk lawatan semula |
+| Lawatan fizikal (`lawatan_fizikal`) | Bilangan lawatan sah (tidak dibatalkan), termasuk lawatan semula |
 | ↳ lawatan semula (`lawatan_semula`) | Lawatan ke premis yang sudah ada lawatan sebelumnya (ditentukan pelayan) |
-| C. Respons QR | `respons` = bilangan borang penduduk; `premis_respons` = premis berbeza yang menghantar respons; `notis_aktif` = notis aktif belum tamat tempoh; `kad_stok` = kad stok belum dipautkan |
-| D. Tugasan susulan | Tugasan terbuka (bukan Selesai/Dibatalkan) mengikut keutamaan berkesan (override penyelia, jika ada). Lihat [RULES_V1.md](RULES_V1.md). |
+| Respons QR (nombor besar = `premis_respons`) | `respons` = bilangan borang penduduk; `premis_respons` = premis berbeza yang menghantar respons; `notis_aktif` = notis aktif belum tamat tempoh; `kad_stok` = kad stok belum dipautkan |
+| Tugasan susulan | Tugasan terbuka (bukan Selesai/Dibatalkan) mengikut keutamaan berkesan (override penyelia, jika ada). Lihat [RULES_V1.md](RULES_V1.md). |
 
 ## Jadual pasukan
 
@@ -75,4 +75,4 @@ Takrif di atas dipilih untuk mengekalkan maksud borang asal. Namun perkara berik
 1. **Kod 6 tidak termasuk dalam lokaliti**, tetapi hanya jika lot itu tidak pernah dilawati sebagai Kod 1.
 2. **Enggan (Kod 4) dikira "tidak dilawati"**, bukan "dilawati".
 3. **Penduduk = saringan Kod 1 terkini** setiap premis, bukan jumlah semua lawatan.
-4. **Kes bergejala hanya daripada saringan petugas.** Gejala yang dilaporkan sendiri oleh penduduk melalui QR **tidak** ditambah ke kad 5. Ia muncul dalam kad C/D dan senarai susulan sehingga petugas mengesahkannya. Jika program mahu ia dijumlahkan, ini perlu menjadi CALC_V2 supaya laporan lama tidak berubah makna.
+4. **Kes bergejala hanya daripada saringan petugas.** Gejala yang dilaporkan sendiri oleh penduduk melalui QR **tidak** ditambah ke kad *Kes bergejala dikesan*. Ia muncul dalam kad Respons QR dan Tugasan susulan, serta senarai susulan, sehingga petugas mengesahkannya. Jika program mahu ia dijumlahkan, ini perlu menjadi CALC_V2 supaya laporan lama tidak berubah makna.

@@ -25,17 +25,41 @@ export function init() {
   });
 }
 
-function card(label, value, sub, tone) {
-  const tones = {
-    teal: 'border-teal-200 text-teal-900', blue: 'border-blue-200 text-blue-900', purple: 'border-purple-200 text-purple-900',
-    rose: 'border-rose-200 text-rose-700', emerald: 'border-emerald-200 text-emerald-700', amber: 'border-amber-200 text-amber-800',
-    slate: 'border-slate-200 text-slate-900'
-  };
-  return `<div class="bg-white rounded-2xl p-3.5 shadow-sm border ${tones[tone] || tones.slate}">
-    <span class="text-[11px] font-bold uppercase tracking-wider block opacity-90">${esc(label)}</span>
-    <div class="mt-1 text-2xl font-extrabold">${esc(value)}</div>
-    <p class="text-[11px] text-slate-500 mt-0.5">${sub}</p></div>`;
+// Score card: soft-coloured title band, large number with its unit on the
+// right, and a short explanation underneath. Class names are written out in
+// full so Tailwind keeps them in the compiled CSS.
+const TONES = {
+  slate: { box: 'border-slate-200', head: 'bg-slate-100 text-slate-800 border-slate-200', num: 'text-slate-900', unit: 'text-slate-400', sub: 'text-slate-500' },
+  emerald: { box: 'border-emerald-200', head: 'bg-emerald-50 text-emerald-900 border-emerald-200', num: 'text-emerald-700', unit: 'text-emerald-600', sub: 'text-emerald-700' },
+  amber: { box: 'border-amber-200', head: 'bg-amber-50 text-amber-950 border-amber-200', num: 'text-amber-700', unit: 'text-amber-700', sub: 'text-amber-800' },
+  blue: { box: 'border-blue-200', head: 'bg-blue-50 text-blue-950 border-blue-200', num: 'text-blue-700', unit: 'text-blue-600', sub: 'text-blue-800' },
+  rose: { box: 'border-rose-200', head: 'bg-rose-50 text-rose-950 border-rose-200', num: 'text-rose-600', unit: 'text-rose-600', sub: 'text-rose-800' },
+  purple: { box: 'border-purple-200', head: 'bg-purple-50 text-purple-950 border-purple-200', num: 'text-purple-700', unit: 'text-purple-600', sub: 'text-purple-800' },
+  teal: { box: 'border-teal-200', head: 'bg-teal-50 text-teal-900 border-teal-200', num: 'text-teal-800', unit: 'text-slate-400', sub: 'text-slate-500' },
+  sky: { box: 'border-sky-200', head: 'bg-sky-50 text-sky-950 border-sky-200', num: 'text-sky-800', unit: 'text-slate-500', sub: 'text-slate-500' }
+};
+
+// `aside` is trusted HTML built here (values passed through esc()).
+function card(label, value, { unit = '', aside = '', sub = '', tone = 'slate' } = {}) {
+  const c = TONES[tone] || TONES.slate;
+  const right = aside || (unit ? `<span class="ml-auto text-right text-sm sm:text-base font-medium ${c.unit}">${esc(unit)}</span>` : '');
+  return `<div class="h-full flex flex-col bg-white rounded-2xl border ${c.box} shadow-sm overflow-hidden">
+    <div class="min-h-12 px-4 py-2 flex items-center border-b ${c.head}">
+      <p class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide leading-tight">${esc(label)}</p>
+    </div>
+    <div class="flex-1 px-4 pt-3 pb-4">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span class="text-4xl lg:text-5xl font-extrabold tracking-tight leading-none ${c.num}">${esc(value)}</span>
+        ${right}
+      </div>
+      ${sub ? `<p class="mt-2.5 text-xs sm:text-sm leading-snug ${c.sub}">${sub}</p>` : ''}
+    </div>
+  </div>`;
 }
+
+// Secondary figure: beside the number on wide screens (as in the reference
+// design); on narrower cards it takes its own line instead of wrapping right.
+const asideText = (text, cls) => `<span class="basis-full lg:basis-auto lg:ml-auto lg:text-right text-sm sm:text-base ${cls}">${esc(text)}</span>`;
 
 export function render() {
   const k = kpi();
@@ -57,10 +81,20 @@ export function render() {
     </div>`).join('');
 
   $('#metricCards').innerHTML = [
-    card('A. Premis unik', t.premis_unik ?? 0, `${t.perlu_semakan || 0} perlu semakan pendua`, 'teal'),
-    card('B. Lawatan fizikal', t.lawatan_fizikal ?? 0, `${t.lawatan_semula || 0} lawatan semula`, 'blue'),
-    card('C. Respons QR', q.premis_respons ?? 0, `${q.respons || 0} borang · ${q.notis_aktif || 0} notis aktif`, 'purple'),
-    card('D. Tugasan susulan', tk.aktif ?? 0, `<span class="font-bold text-rose-600">${(tk.segera || 0) + (tk.gejala || 0)} segera/gejala</span>`, 'rose')
+    card('Premis didaftar', t.premis_unik ?? 0, {
+      unit: 'premis', tone: 'teal',
+      sub: t.perlu_semakan ? `<span class="font-bold text-amber-700">${esc(t.perlu_semakan)} perlu semakan pendua</span>` : ''
+    }),
+    card('Lawatan fizikal', t.lawatan_fizikal ?? 0, {
+      aside: asideText(`${t.lawatan_semula || 0} lawatan semula`, 'font-medium text-slate-500'), tone: 'sky'
+    }),
+    card('Respons QR', q.premis_respons ?? 0, {
+      aside: asideText(`${q.respons || 0} borang dihantar`, 'font-medium text-slate-500'),
+      sub: `${esc(q.notis_aktif || 0)} notis QR aktif`, tone: 'purple'
+    }),
+    card('Tugasan susulan', tk.aktif ?? 0, {
+      aside: asideText(`${(tk.segera || 0) + (tk.gejala || 0)} segera/gejala`, 'font-bold text-rose-600'), tone: 'rose'
+    })
   ].join('');
 
   const pct = t.liputan_pct ?? 0;
@@ -74,12 +108,22 @@ export function render() {
   $('#kpiTeams').textContent = `${t.pasukan_aktif || 0}/${k.team_count} pasukan`;
 
   $('#kpiCards').innerHTML = [
-    card('1. Premis dalam lokaliti', t.lokaliti ?? 0, `Tidak termasuk ${t.lot_kosong || 0} lot kosong`, 'slate'),
-    card('2. Premis dilawati', t.dilawati ?? 0, 'Disaring oleh petugas', 'emerald'),
-    card('3. Tidak dilawati', t.tidak_dilawati ?? 0, `${t.berkunci || 0} berkunci · ${t.kosong || 0} kosong · ${t.enggan || 0} enggan · ${t.belum || 0} belum`, 'amber'),
-    card('4. Penduduk diperiksa', t.penduduk ?? 0, 'Lawatan Kod 1 terkini setiap premis', 'blue'),
-    card('5. Kes bergejala', t.bergejala ?? 0, 'Demam / gejala denggi', 'rose'),
-    card('6. Rujukan & sampel', `${t.rujukan || 0} / ${t.sampel || 0}`, 'Dirujuk ke KK/Hospital · sampel', 'purple')
+    card('Premis dalam lokaliti', t.lokaliti ?? 0, {
+      unit: 'premis', tone: 'slate',
+      sub: t.lot_kosong ? `Sasaran operasi · tanpa ${esc(t.lot_kosong)} lot kosong` : 'Sasaran keseluruhan operasi'
+    }),
+    card('Premis dilawati', t.dilawati ?? 0, { unit: 'premis', tone: 'emerald', sub: 'Berjaya diperiksa petugas' }),
+    card('Tidak dilawati', t.tidak_dilawati ?? 0, {
+      unit: 'premis', tone: 'amber',
+      sub: `${esc(t.berkunci || 0)} berkunci · ${esc(t.kosong || 0)} kosong · ${esc(t.enggan || 0)} enggan${t.belum ? ` · ${esc(t.belum)} belum` : ''}`
+    }),
+    card('Penduduk diperiksa', t.penduduk ?? 0, { unit: 'orang', tone: 'blue', sub: 'Jumlah disaring gejala ACD' }),
+    card('Kes bergejala dikesan', t.bergejala ?? 0, { unit: 'orang', tone: 'rose', sub: 'Demam / tanda klinikal denggi' }),
+    card('Rujukan & sampel', t.rujukan || 0, {
+      tone: 'purple', sub: 'Dirujuk ke KK / Hospital',
+      aside: `<span class="text-sm sm:text-base font-medium text-purple-600">rujukan</span>`
+        + `<span class="lg:ml-auto shrink-0 whitespace-nowrap rounded-full bg-purple-100 text-purple-800 text-xs sm:text-sm font-extrabold px-3 py-1">${esc(t.sampel || 0)} sampel</span>`
+    })
   ].join('');
 
   $('#envCards').innerHTML = [

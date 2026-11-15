@@ -7,5 +7,5 @@ window.NADIMU_CONFIG = {
   supabaseKey: 'sb_publishable_Ff4KIR-JwVsM2R8zhQgMVA_5tbtGv3Y',
   // Base URL printed in QR codes. Leave null to use the site this page is served from.
   portalBaseUrl: null,
-  appVersion: '1.0.2'
+  appVersion: '1.0.3'
 };
