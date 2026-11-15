@@ -90,7 +90,7 @@ export function render() {
     }),
     card('Respons QR', q.premis_respons ?? 0, {
       aside: asideText(`${q.respons || 0} borang dihantar`, 'font-medium text-slate-500'),
-      sub: `${esc(q.notis_aktif || 0)} notis QR aktif`, tone: 'purple'
+      sub: `${esc(q.notis_aktif || 0)}\u00a0notis QR aktif`, tone: 'purple'
     }),
     card('Tugasan susulan', tk.aktif ?? 0, {
       aside: asideText(`${(tk.segera || 0) + (tk.gejala || 0)} segera/gejala`, 'font-bold text-rose-600'), tone: 'rose'
@@ -110,12 +110,12 @@ export function render() {
   $('#kpiCards').innerHTML = [
     card('Premis dalam lokaliti', t.lokaliti ?? 0, {
       unit: 'premis', tone: 'slate',
-      sub: t.lot_kosong ? `Sasaran operasi · tanpa ${esc(t.lot_kosong)} lot kosong` : 'Sasaran keseluruhan operasi'
+      sub: t.lot_kosong ? `Sasaran operasi · tanpa ${esc(t.lot_kosong)}\u00a0lot\u00a0kosong` : 'Sasaran keseluruhan operasi'
     }),
     card('Premis dilawati', t.dilawati ?? 0, { unit: 'premis', tone: 'emerald', sub: 'Berjaya diperiksa petugas' }),
     card('Tidak dilawati', t.tidak_dilawati ?? 0, {
       unit: 'premis', tone: 'amber',
-      sub: `${esc(t.berkunci || 0)} berkunci · ${esc(t.kosong || 0)} kosong · ${esc(t.enggan || 0)} enggan${t.belum ? ` · ${esc(t.belum)} belum` : ''}`
+      sub: `${esc(t.berkunci || 0)}\u00a0berkunci · ${esc(t.kosong || 0)}\u00a0kosong · ${esc(t.enggan || 0)}\u00a0enggan${t.belum ? ` · ${esc(t.belum)}\u00a0belum` : ''}`
     }),
     card('Penduduk diperiksa', t.penduduk ?? 0, { unit: 'orang', tone: 'blue', sub: 'Jumlah disaring gejala ACD' }),
     card('Kes bergejala dikesan', t.bergejala ?? 0, { unit: 'orang', tone: 'rose', sub: 'Demam / tanda klinikal denggi' }),
