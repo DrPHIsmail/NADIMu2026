@@ -24,7 +24,7 @@ Ia dibina semula daripada versi Google Apps Script + Google Sheets. Konsep dan f
 | Ujian asap di Supabase sebenar (data demo penuh, dalam transaksi yang di-rollback) | **Lulus**: semua angka KPI sama dengan ujian tempatan |
 | Realtime di projek sebenar | **Lulus**: event tiba ±0.25 s selepas simpan selesai |
 | App web sebenar dalam Chromium, disambung ke Supabase sebenar | **Lulus**: dashboard penyelia berubah sendiri ±4 s selepas petugas simpan; alert P1 ±4.5 s; 0 ralat |
-| Hosting app web | **GitHub Pages**, dihantar automatik selepas CI lulus. Pages perlu diaktifkan sekali (lihat [docs/DEPLOY.md](docs/DEPLOY.md) langkah 3). |
+| Hosting app web | **Dalam talian** di GitHub Pages: <https://drphismail.github.io/NADIMu2026/>. Dihantar automatik selepas CI lulus. Diuji hujung-ke-hujung pada laman sebenar: dashboard berubah sendiri ±3 s; alert P1 ±3.5 s; 0 ralat. |
 | Akaun admin pertama | **Belum**: lihat DEPLOY langkah 2 |
 
 Semua data ujian di projek sebenar telah dipadam; projek kini kosong.

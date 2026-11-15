@@ -3,7 +3,7 @@
 | Komponen | Keadaan (15/11/2026) |
 |---|---|
 | Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 5 migrasi dipasang; kesemua 454 objek pangkalan data sepadan dengan repo; ujian asap, Realtime dan app sebenar lulus. Projek kosong. |
-| App web | Dihoskan di **GitHub Pages** daripada folder `web/`, secara automatik selepas CI lulus. **Pages perlu diaktifkan sekali** (langkah 3). |
+| App web | **Dalam talian**: <https://drphismail.github.io/NADIMu2026/>. Dihoskan di GitHub Pages daripada folder `web/`, dihantar automatik selepas CI lulus. Diuji hujung-ke-hujung pada laman sebenar. |
 | Projek lama Tokyo `qldevnjpedrjicqihzcu` | Tidak digunakan lagi dan kosong; padam (langkah 7). |
 
 Rantau Malaysia tidak ditawarkan oleh Supabase (senarai rantau semasa tiada `ap-southeast-5`), jadi Singapura dipilih sebagai yang terdekat. Data tetap disimpan di luar Malaysia. Semak dasar KKM/JKN tentang penyimpanan data kesihatan di luar negara. **This needs verification.**
@@ -38,9 +38,9 @@ Nama menu di Dashboard Supabase berubah dari semasa ke semasa; cari tetapan yang
 
 Akaun GitHub Pro membenarkan Pages untuk repo private. **Laman Pages itu sendiri boleh dibuka oleh sesiapa** yang tahu URL; ini dijangka. Fail app tidak mengandungi rahsia, dan semua data dilindungi oleh log masuk serta RLS.
 
-1. [ ] **Aktifkan Pages (sekali sahaja):** repo → **Settings → Pages → Build and deployment → Source: *GitHub Actions***.
-2. [ ] **Hantar versi pertama:** repo → **Actions → Deploy web app to GitHub Pages → Run workflow**. Selepas ini, setiap push ke branch lalai yang **lulus CI** dihantar secara automatik (`.github/workflows/pages.yml`). Commit yang gagal ujian tidak akan dihantar.
-3. [ ] URL app dipaparkan di Settings → Pages, dijangka **`https://drphismail.github.io/NADIMu2026/`**:
+1. [x] **Aktifkan Pages (sekali sahaja):** repo → **Settings → Pages → Build and deployment → Source: *GitHub Actions***. Dibuat 15/11/2026. **Jangan** tekan *Configure* pada cadangan "GitHub Pages Jekyll" atau "Static HTML". Repo ini sudah ada aliran kerjanya sendiri (`pages.yml`), yang menghantar `web/` sahaja. Cadangan "Static HTML" akan menghantar seluruh repo dan bertembung dengan aliran kerja ini.
+2. [x] **Hantar versi pertama** (dibuat 15/11/2026): repo → **Actions → Deploy web app to GitHub Pages → Run workflow**. Selepas ini, setiap push ke branch lalai yang **lulus CI** dihantar secara automatik (`.github/workflows/pages.yml`). Commit yang gagal ujian tidak akan dihantar.
+3. [x] URL app: **`https://drphismail.github.io/NADIMu2026/`**. URL ini **sensitif huruf besar/kecil** (`/nadimu2026/` memberi 404), jadi kongsi pautan tepat seperti ini. QR tidak terjejas kerana ia dijana daripada URL yang sedang dibuka.
    - app staf ialah `…/NADIMu2026/`;
    - portal penduduk ialah `…/NADIMu2026/portal.html`.
 
