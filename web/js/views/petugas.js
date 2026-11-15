@@ -66,14 +66,14 @@ export async function render() {
   $('#rosTeam').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">Pasukan ${i + 1}</option>`).join('');
   $('#rosterBody').innerHTML = r.rows.length ? r.rows.map((s, i) => `
     <tr class="hover:bg-slate-50">
-      <td class="p-2.5 text-slate-500">${i + 1}</td>
-      <td class="p-2.5 font-bold">${esc(s.full_name)}${s.user_id ? ' <span title="Dipautkan kepada akaun log masuk" class="text-[10px] text-teal-700">● akaun</span>' : ''}</td>
-      <td class="p-2.5">${esc(s.position || '-')}</td>
-      <td class="p-2.5">${esc(s.facility || '-')}</td>
-      <td class="p-2.5">${editable ? `<select data-team-for="${esc(s.id)}" class="rounded border border-slate-300 px-1 py-0.5">${Array.from({ length: n }, (_, t) => `<option value="${t + 1}" ${t + 1 === s.team ? 'selected' : ''}>P${t + 1}</option>`).join('')}</select>` : `P${esc(s.team)}`}</td>
-      <td class="p-2.5">${editable ? `<button type="button" data-toggle="${esc(s.id)}" class="text-[11px] font-bold px-2 py-0.5 rounded ${s.confirmation === 'Disahkan' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(s.confirmation)}</button>` : esc(s.confirmation)}</td>
-      <td class="p-2.5 text-right">${editable ? `<button type="button" data-delete="${esc(s.id)}" class="text-rose-600 font-bold" aria-label="Buang">✕</button>` : ''}</td>
-    </tr>`).join('') : '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada petugas dalam senarai.</td></tr>';
+      <td class="p-2.5 text-slate-500 rt-hide">${i + 1}</td>
+      <td class="p-2.5 font-bold rt-first">${esc(s.full_name)}${s.user_id ? ' <span title="Dipautkan kepada akaun log masuk" class="text-[10px] text-teal-700">● akaun</span>' : ''}</td>
+      <td class="p-2.5" data-label="Jawatan">${esc(s.position || '-')}</td>
+      <td class="p-2.5" data-label="Fasiliti">${esc(s.facility || '-')}</td>
+      <td class="p-2.5" data-label="Pasukan">${editable ? `<select data-team-for="${esc(s.id)}" class="rounded border border-slate-300 px-1 py-0.5">${Array.from({ length: n }, (_, t) => `<option value="${t + 1}" ${t + 1 === s.team ? 'selected' : ''}>P${t + 1}</option>`).join('')}</select>` : `P${esc(s.team)}`}</td>
+      <td class="p-2.5" data-label="Pengesahan">${editable ? `<button type="button" data-toggle="${esc(s.id)}" class="text-[11px] font-bold px-2 py-0.5 rounded ${s.confirmation === 'Disahkan' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(s.confirmation)}</button>` : esc(s.confirmation)}</td>
+      <td class="p-2.5 text-right rt-full">${editable ? `<button type="button" data-delete="${esc(s.id)}" class="text-rose-600 font-bold" aria-label="Buang">✕<span class="md:hidden"> Buang</span></button>` : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="7" class="p-6 text-center text-slate-400 rt-full">Belum ada petugas dalam senarai.</td></tr>';
 
   // Linking roster rows to login accounts needs the staff list (admins only).
   if (isAdmin() && !S.staffAccounts) {

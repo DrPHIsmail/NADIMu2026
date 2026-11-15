@@ -62,7 +62,8 @@ docs/                  Dokumentasi
 |---|---|
 | `npm run test:sql` | Migrasi + ujian SQL pada PostgreSQL tempatan |
 | `npm run test:load` | Ujian beban serentak (pgbench); jalankan selepas `scripts/db-test.sh --migrate-only` |
-| `npm run test:e2e` | 12 senario pelayar: penyelia + petugas + penduduk, luar talian, pengesahan |
+| `npm run test:e2e` | 13 senario pelayar: penyelia + petugas + penduduk, luar talian, pengesahan, Mod Demo |
+| `npm run test:layout` | Audit susun atur pada saiz telefon, tablet dan desktop (tiada teks terpotong, bertindih atau skrol mendatar) |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css` |
 
 Persediaan tempatan diterangkan dalam [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). GitHub Actions (`.github/workflows/ci.yml`) menjalankan ujian SQL, E2E dan semakan CSS pada setiap push. Apabila CI lulus pada branch lalai, `pages.yml` menghantar `web/` ke GitHub Pages.

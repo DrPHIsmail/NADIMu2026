@@ -69,7 +69,7 @@ try {
     await admin.fill('#f_official_phone', '05-0000000');
     await admin.fill('#f_team_count', '3');
     await admin.click('#opForm button[type="submit"]');
-    await admin.waitForFunction(() => document.querySelector('#opSelect').textContent.includes('OP-E2E-1'));
+    await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
   });
 
   await step('admin adds a rostered officer linked to an account', async () => {
@@ -205,6 +205,17 @@ try {
     await p.goto(`${BASE}/portal.html?t=AAAAAAAAAAAAAAAAAAAAAAAA`);
     await p.waitForSelector('#errorBox:not(.hidden)');
     await p.close();
+  });
+
+  await step('demo mode is switched from the account menu and closed from the banner', async () => {
+    await admin.click('#btnUserMenu');
+    await admin.click('#btnToggleDemo');
+    await admin.waitForSelector('#demoBanner:not(.hidden)');
+    if (!(await admin.isHidden('#userMenu'))) throw new Error('account menu stayed open');
+    if (/OP-E2E-1/.test(await admin.textContent('#opDateTime'))) throw new Error('real operation still shown in demo mode');
+    await admin.click('#btnExitDemo');
+    await admin.waitForSelector('#demoBanner', { state: 'hidden' });
+    await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
   });
 
   await admin.screenshot({ path: path.join(OUT, 'e2e-supervisor.png'), fullPage: true });

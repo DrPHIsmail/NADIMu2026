@@ -8,7 +8,8 @@
     "test:sql": "scripts/db-test.sh",
     "test:load": "scripts/concurrency-test.sh",
     "dev": "node scripts/dev-server.mjs",
-    "test:e2e": "node tests/e2e/run.mjs"
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:layout": "node tests/e2e/layout-audit.mjs"
   },
   "devDependencies": {
     "pg": "8.13.1",

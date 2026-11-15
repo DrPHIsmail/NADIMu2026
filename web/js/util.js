@@ -63,9 +63,9 @@ export const STATUS = {
 };
 
 export function statusBadge(code) {
-  if (!code) return '<span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-white text-slate-500 border-slate-300">Belum dilawati</span>';
+  if (!code) return '<span class="inline-block whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded border bg-white text-slate-500 border-slate-300">Belum dilawati</span>';
   const s = STATUS[code] || { label: code, cls: 'bg-slate-100 text-slate-700 border-slate-300' };
-  return `<span class="text-[10px] font-bold px-2 py-0.5 rounded border ${s.cls}">${esc(code)} - ${esc(s.label)}</span>`;
+  return `<span class="inline-block whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded border ${s.cls}">${esc(code)} - ${esc(s.label)}</span>`;
 }
 
 export const PRIORITY_CLS = {
@@ -77,7 +77,7 @@ export const PRIORITY_CLS = {
 };
 
 export function priorityBadge(p) {
-  return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${PRIORITY_CLS[p] || 'bg-slate-600 text-white'}">${esc(p)}</span>`;
+  return `<span class="inline-block whitespace-nowrap text-xs font-extrabold px-2.5 py-1 rounded-full ${PRIORITY_CLS[p] || 'bg-slate-600 text-white'}">${esc(p)}</span>`;
 }
 
 // Mirror of app.normalize_address (used offline to warn about duplicates).

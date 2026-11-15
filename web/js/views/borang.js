@@ -441,21 +441,21 @@ function renderVisits() {
     const notice = noticeByPremise.get(v.premise_id);
     const hasLoc = v.latitude != null;
     return `<tr class="${v.voided ? 'opacity-50 line-through' : 'hover:bg-slate-50'}">
-      <td class="p-2.5"><div class="font-bold">#${esc(v.bil)}</div><div class="text-[10px] text-slate-500">${esc(fmtDateTime(v.recorded_at))}</div></td>
-      <td class="p-2.5"><span class="font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded">P${esc(v.team)}</span></td>
-      <td class="p-2.5"><div class="font-bold">${esc(v.address)}</div><div class="text-[10px] font-mono text-teal-700">${esc(v.premise_code)}
+      <td class="p-2.5" data-label="Bil / Masa"><div class="font-bold">#${esc(v.bil)}</div><div class="text-[10px] text-slate-500">${esc(fmtDateTime(v.recorded_at))}</div></td>
+      <td class="p-2.5" data-label="Pasukan"><span class="font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded">P${esc(v.team)}</span></td>
+      <td class="p-2.5 rt-first"><div class="font-bold">${esc(v.address)}</div><div class="text-[10px] font-mono text-teal-700">${esc(v.premise_code)}
         ${reviewIds.has(v.premise_id) ? `<button type="button" data-action="review" data-id="${esc(v.premise_id)}" class="ml-1 no-underline text-[10px] font-bold bg-amber-200 text-amber-950 px-1.5 rounded">semak pendua</button>` : ''}</div></td>
-      <td class="p-2.5">${statusBadge(v.status_code)}${v.visit_type === 'REVISIT' ? '<div class="mt-1 text-[10px] font-extrabold text-indigo-700">LAWATAN SEMULA</div>' : ''}${v.voided ? `<div class="text-[10px] text-rose-700 no-underline">Dibatalkan: ${esc(v.void_reason)}</div>` : ''}</td>
-      <td class="p-2.5">${hasLoc ? `<a class="text-teal-700 underline font-bold" target="_blank" rel="noopener noreferrer" href="${mapUrl(v.latitude, v.longitude)}">Peta</a><div class="text-[10px] text-slate-500">${esc(v.location_source || '')}${v.accuracy_m ? ` ±${esc(Math.round(v.accuracy_m))}m` : ''}</div>` : '<span class="text-slate-400">-</span>'}</td>
-      <td class="p-2.5"><div>${esc(v.head_name || '-')} <span class="text-slate-500">(${esc(v.occupants_screened)} org)</span></div>
+      <td class="p-2.5" data-label="Status">${statusBadge(v.status_code)}${v.visit_type === 'REVISIT' ? '<div class="mt-1 text-[10px] font-extrabold text-indigo-700">LAWATAN SEMULA</div>' : ''}${v.voided ? `<div class="text-[10px] text-rose-700 no-underline">Dibatalkan: ${esc(v.void_reason)}</div>` : ''}</td>
+      <td class="p-2.5" data-label="Lokasi">${hasLoc ? `<a class="text-teal-700 underline font-bold" target="_blank" rel="noopener noreferrer" href="${mapUrl(v.latitude, v.longitude)}">Peta</a><div class="text-[10px] text-slate-500">${esc(v.location_source || '')}${v.accuracy_m ? ` ±${esc(Math.round(v.accuracy_m))}m` : ''}</div>` : '<span class="text-slate-400">-</span>'}</td>
+      <td class="p-2.5" data-label="Penghuni & saringan"><div>${esc(v.head_name || '-')} <span class="text-slate-500">(${esc(v.occupants_screened)} org)</span></div>
         ${v.symptomatic_count > 0 ? `<div class="text-[11px] font-bold text-rose-600">${esc(v.symptomatic_count)} bergejala${v.warning_signs.length ? ' · ⚠ tanda amaran' : ''}</div>` : '<div class="text-[11px] text-slate-400">Tiada gejala</div>'}</td>
-      <td class="p-2.5">${notice ? `<button type="button" data-action="qr" data-id="${esc(notice.id)}" class="text-[11px] font-bold bg-amber-100 text-amber-950 px-2 py-1 rounded-lg border border-amber-300">${esc(notice.code)}</button>`
+      <td class="p-2.5" data-label="Notis QR">${notice ? `<button type="button" data-action="qr" data-id="${esc(notice.id)}" class="text-[11px] font-bold bg-amber-100 text-amber-950 px-2 py-1 rounded-lg border border-amber-300">${esc(notice.code)}</button>`
         : (v.status_code !== '6' && !locked && !v.voided ? `<button type="button" data-action="issue" data-id="${esc(v.premise_id)}" class="text-[11px] font-bold bg-slate-100 text-teal-800 px-2 py-1 rounded-lg border border-slate-300">+ Jana QR</button>` : '-')}</td>
-      <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+      <td class="p-2.5 text-right space-x-1 whitespace-nowrap rt-full">
         ${!locked && !v.voided ? `<button type="button" data-action="revisit" data-id="${esc(v.premise_id)}" class="text-[11px] font-bold bg-indigo-50 text-indigo-800 px-2 py-1 rounded border border-indigo-200">Lawatan semula</button>` : ''}
         ${sup && !locked && !v.voided ? `<button type="button" data-action="void" data-id="${esc(v.id)}" class="text-[11px] font-bold bg-white text-rose-700 px-2 py-1 rounded border border-rose-200">Batal</button>` : ''}
       </td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">Tiada rekod sepadan.</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400 rt-full">Tiada rekod sepadan.</td></tr>';
 }
 
 function teamOptions(selected, withAll) {
@@ -475,7 +475,7 @@ export function render() {
   $('#inpAction').innerHTML = actions.map((a) => `<option ${a === curAction ? 'selected' : ''}>${esc(a)}</option>`).join('');
   const stock = (S.notices || []).filter((n) => n.status === 'UNASSIGNED');
   const curStock = $('#inpStock').value;
-  $('#inpStock').innerHTML = `<option value="">— Tiada / jana QR baharu (${stock.length} kad stok tersedia) —</option>`
+  $('#inpStock').innerHTML = `<option value="">Tiada (${stock.length} kad stok tersedia)</option>`
     + stock.map((n) => `<option value="${esc(n.id)}" ${n.id === curStock ? 'selected' : ''}>${esc(n.code)}${n.team ? ` · P${esc(n.team)}` : ''}</option>`).join('');
   if (!$('#symptomChips').children.length) renderChips();
   const locked = opLocked();

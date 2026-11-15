@@ -69,13 +69,13 @@ Semua fungsi tulis lain mengikut corak yang sama: semak peranan, kunci baris, sa
 - Setiap event mencetuskan muat semula (*debounce* 700 ms) yang memanggil 6 RPC baca:
   - `get_dashboard`, yang memanggil `calc_kpi`;
   - `list_premises`, `list_tasks`, `list_visits`, `list_notices`, `list_roster`.
-- Status penyegerakan (lencana di atas):
+- Status penyegerakan:
 
-  | Lencana | Maksud | Kekerapan kemas kini |
+  | Keadaan | Di mana dipaparkan | Kekerapan kemas kini |
   |---|---|---|
-  | **Masa nyata** | Saluran `SUBSCRIBED` | Ikut event, ditambah bacaan sandaran setiap **60 s** |
-  | **Kemas kini berkala** | Saluran gagal/ditutup | Setiap **20 s** |
-  | **Luar talian** | Tiada rangkaian | Data simpanan peranti dipaparkan; outbox menunggu |
+  | Masa nyata (saluran `SUBSCRIBED`) | Baris "Dikemas kini …" di dashboard: *kemas kini automatik masa nyata* | Ikut event, ditambah bacaan sandaran setiap **60 s** |
+  | Berkala (saluran gagal/ditutup) | Baris yang sama: *kemas kini setiap 20 saat* | Setiap **20 s** |
+  | Luar talian / rekod belum dihantar | Lencana merah/kuning di header ("Luar talian", "2 belum dihantar"), hanya muncul bila perlu | Data simpanan peranti dipaparkan; outbox menunggu |
 
   App juga memuat semula bila tab kembali kelihatan dan bila talian pulih.
 - Diukur di projek sebenar (Singapura): event tiba ±0.25 s selepas simpan selesai. Dashboard penyelia berubah ±4 s selepas petugas menekan Simpan; ini merangkumi simpan, event, debounce 700 ms dan 6 bacaan. Ukuran ini dibuat dari pelayan ujian, bukan dari Malaysia.

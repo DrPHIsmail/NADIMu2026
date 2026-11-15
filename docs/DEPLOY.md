@@ -44,7 +44,7 @@ Akaun GitHub Pro membenarkan Pages untuk repo private. **Laman Pages itu sendiri
    - app staf ialah `…/NADIMu2026/`;
    - portal penduduk ialah `…/NADIMu2026/portal.html`.
 
-   Buka URL app, log masuk, dan pastikan lencana atas bertukar kepada **Masa nyata**.
+   Buka URL app, log masuk, dan pastikan baris "Dikemas kini …" di dashboard berbunyi **kemas kini automatik masa nyata**.
 4. [ ] Isi **Site URL** Supabase (langkah 1) dengan URL ini.
 5. [ ] Pada telefon: menu → **Pasang di skrin utama**.
 

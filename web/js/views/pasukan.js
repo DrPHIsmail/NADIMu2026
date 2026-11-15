@@ -126,7 +126,7 @@ function renderVerify() {
   const t = kpi()?.totals || {};
   $('#verifyContent').innerHTML = `
     <form id="verifyForm" class="space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <input id="vName" type="text" required minlength="3" maxlength="120" placeholder="Nama pegawai pengesah" value="${esc(op.coordinator_name || '')}" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         <select id="vRole" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
           <option>Pegawai Epidemiologi (Peg Epid)</option><option>Pegawai Kesihatan Persekitaran (PKP)</option><option>Penolong Pegawai Kesihatan Persekitaran (PPKP)</option>

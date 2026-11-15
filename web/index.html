@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ixgsinijcbzwnahocupt.supabase.co wss://ixgsinijcbzwnahocupt.supabase.co; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
-  <meta name="theme-color" content="#115e59" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="NADI Muallim" />
   <title>NADI Muallim — e-ACD Denggi</title>
@@ -52,37 +52,36 @@
 
   <!-- ============================== APP ============================== -->
   <div id="appView" class="hidden">
-    <div id="demoBanner" class="hidden bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-extrabold no-print">
+    <div id="demoBanner" class="hidden bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-bold no-print">
       <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
-        <span><span class="bg-slate-950 text-amber-300 px-1.5 py-0.5 rounded uppercase tracking-wider text-[10px] mr-1">Mod Demo</span>Operasi simulasi — data ini bukan data operasi sebenar.</span>
-        <button id="btnExitDemo" type="button" class="bg-white text-slate-900 border border-slate-400 px-2 py-0.5 rounded text-[11px] font-bold">Tutup Demo</button>
+        <span class="min-w-0"><span class="bg-slate-950 text-amber-300 px-1.5 py-0.5 rounded uppercase tracking-wider text-[10px] mr-1 whitespace-nowrap">Mod Demo</span>Data latihan — bukan data operasi sebenar.</span>
+        <button id="btnExitDemo" type="button" class="shrink-0 whitespace-nowrap bg-white text-slate-900 border border-slate-400 px-2 py-0.5 rounded text-[11px] font-bold">Tutup Demo</button>
       </div>
     </div>
 
-    <header class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-md sticky top-0 z-30 no-print">
-      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+    <header class="bg-white text-slate-900 border-b border-slate-200 shadow-sm sticky top-0 z-30 no-print">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <img src="assets/logo.png" alt="" class="w-9 h-9 object-contain bg-white/95 rounded-lg p-1 shrink-0" />
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md shrink-0">PKD Muallim</span>
-              <span id="syncBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-teal-950/60 text-teal-100 px-2 py-0.5 rounded-full border border-teal-500/40">
-                <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span><span id="syncText">Menyambung…</span>
-              </span>
-            </div>
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate mt-0.5">NADI Muallim · e-ACD Denggi</h1>
-          </div>
+          <img src="assets/logo.png" alt="Jata Negara Malaysia" class="h-10 w-auto shrink-0" />
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap"><span class="text-teal-700">NADI</span> Muallim</h1>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnToggleDemo" type="button" class="text-[11px] sm:text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 py-1.5 rounded-lg">Mod Demo</button>
-          <button id="btnUserMenu" type="button" class="text-[11px] sm:text-xs font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg border border-white/25 max-w-[9rem] truncate" aria-haspopup="true"><span id="userName">Petugas</span> ▾</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Shown only when something needs attention: no connection or records not yet sent -->
+          <span id="syncBadge" class="hidden items-center gap-1.5 whitespace-nowrap text-[11px] font-bold px-2 py-1 rounded-full border" role="status">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span><span id="syncText"></span>
+          </span>
+          <button id="btnUserMenu" type="button" class="flex items-center gap-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 p-1 sm:pr-3" aria-haspopup="true" aria-label="Menu akaun">
+            <span id="userInitials" class="w-8 h-8 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">P</span>
+            <span id="userName" class="hidden sm:block text-xs font-bold text-slate-700 max-w-[14rem] truncate">Petugas</span>
+          </button>
         </div>
       </div>
-      <div id="userMenu" class="hidden absolute right-3 top-12 z-40 w-64 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-2 text-sm">
+      <div id="userMenu" class="hidden absolute right-3 top-14 z-40 w-64 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-2 text-sm">
         <div class="px-2 py-1.5 border-b border-slate-100">
           <div id="userMenuName" class="font-bold"></div>
-          <div id="userMenuRole" class="text-xs text-slate-500"></div>
+          <div id="userMenuRole" class="text-xs text-slate-500 break-all"></div>
         </div>
+        <button id="btnToggleDemo" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-amber-50 text-amber-800 font-semibold">Mod Demo (latihan)</button>
         <button id="btnOpenAdmin" type="button" class="hidden w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Urus akaun petugas</button>
         <button id="btnOpenAudit" type="button" class="hidden w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Jejak audit operasi</button>
         <button id="btnChangePassword" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Tukar kata laluan</button>
@@ -90,20 +89,22 @@
         <button id="btnLogout" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-rose-50 text-rose-700 font-semibold">Log keluar</button>
       </div>
 
-      <!-- Operation banner -->
-      <div class="bg-teal-950/90 border-t border-teal-700/60 text-xs text-teal-100">
-        <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+      <!-- Operation bar -->
+      <div class="bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+          <div class="flex items-center gap-2 min-w-0">
             <label for="opSelect" class="sr-only">Operasi</label>
-            <select id="opSelect" class="bg-teal-900 border border-teal-600 rounded-lg px-2 py-1 text-xs font-bold text-white max-w-[16rem]"></select>
-            <span id="opStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950">AKTIF</span>
-            <span id="opDateTime" class="text-teal-200"></span>
-            <a id="opMapLink" href="#" target="_blank" rel="noopener noreferrer" class="underline text-amber-300 hover:text-amber-200 hidden"></a>
+            <select id="opSelect" class="min-w-0 flex-1 md:flex-none md:w-80 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900"></select>
+            <span id="opStatusBadge" class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">AKTIF</span>
           </div>
-          <div class="flex items-center gap-3">
-            <button id="btnPemakluman" type="button" class="text-emerald-300 hover:text-white underline font-semibold">Pemakluman</button>
-            <button id="btnEditOp" type="button" class="supervisor-only hidden text-teal-200 hover:text-white underline">Ubah Info</button>
-            <button id="btnNewOp" type="button" class="supervisor-only hidden text-amber-300 hover:text-amber-200 underline font-semibold">+ Operasi Baharu</button>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+            <span id="opDateTime"></span>
+            <a id="opMapLink" href="#" target="_blank" rel="noopener noreferrer" class="underline text-teal-700 hover:text-teal-900 hidden"></a>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 md:ml-auto">
+            <button id="btnPemakluman" type="button" class="text-teal-700 hover:text-teal-900 underline font-semibold">Pemakluman</button>
+            <button id="btnEditOp" type="button" class="supervisor-only hidden text-slate-700 hover:text-slate-900 underline">Ubah Info</button>
+            <button id="btnNewOp" type="button" class="supervisor-only hidden text-amber-700 hover:text-amber-800 underline font-semibold">+ Operasi Baharu</button>
           </div>
         </div>
       </div>
@@ -151,9 +152,9 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div class="bg-gradient-to-br from-teal-800 to-emerald-900 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-teal-200">Pencapaian Liputan ACD</span>
-                <span id="kpiTargetBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">-</span>
+              <div class="flex items-start justify-between gap-2">
+                <span class="min-w-0 text-xs font-bold uppercase tracking-wider text-teal-200">Pencapaian Liputan ACD</span>
+                <span id="kpiTargetBadge" class="shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">-</span>
               </div>
               <div class="mt-3 flex items-baseline gap-3">
                 <span id="kpiPercent" class="text-5xl font-extrabold tracking-tight">-</span>
@@ -190,8 +191,8 @@
 
         <details class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden group" id="hasilDetails">
           <summary class="cursor-pointer p-4 flex items-center justify-between gap-3 bg-slate-50">
-            <span class="text-sm font-extrabold text-slate-900 uppercase">Jadual Hasil Dapatan ACD Mengikut Pasukan</span>
-            <span class="text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-lg">Papar / Tutup</span>
+            <span class="min-w-0 text-sm font-extrabold text-slate-900 uppercase">Jadual Hasil Dapatan ACD Mengikut Pasukan</span>
+            <span class="shrink-0 whitespace-nowrap text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-lg">Papar / Tutup</span>
           </summary>
           <div class="p-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
             <span class="text-[11px] text-slate-600">Semua angka dikira automatik daripada rekod premis (CALC_V1). Tiada angka ditaip manual.</span>
@@ -206,8 +207,8 @@
 
         <details class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <summary class="cursor-pointer p-4 flex items-center justify-between gap-3 bg-slate-50">
-            <span class="text-sm font-extrabold text-slate-900">Senarai Kes Bergejala & Tindakan Rujukan</span>
-            <span id="sympCountBadge" class="text-xs font-bold bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full">0 kes</span>
+            <span class="min-w-0 text-sm font-extrabold text-slate-900">Senarai Kes Bergejala & Tindakan Rujukan</span>
+            <span id="sympCountBadge" class="shrink-0 whitespace-nowrap text-xs font-bold bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full">0 kes</span>
           </summary>
           <div id="sympList" class="p-4 border-t border-slate-200 space-y-2"></div>
         </details>
@@ -383,7 +384,7 @@
           </div>
           <div id="outboxList" class="hidden p-3 bg-amber-50 border-b border-amber-200 space-y-1"></div>
           <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left">
+            <table class="w-full text-xs text-left rtable">
               <thead><tr class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
                 <th class="p-2.5">Bil / Masa</th><th class="p-2.5">Pasukan</th><th class="p-2.5">Alamat & Premis</th><th class="p-2.5">Status</th>
                 <th class="p-2.5">Lokasi</th><th class="p-2.5">Penghuni & Saringan</th><th class="p-2.5">Notis QR</th><th class="p-2.5 text-right">Tindakan</th>
@@ -476,7 +477,7 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-4 border-b border-slate-200"><h3 class="text-sm font-bold text-slate-800">Senarai Pencalonan Petugas</h3></div>
           <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left">
+            <table class="w-full text-xs text-left rtable">
               <thead><tr class="bg-slate-100 text-[10px] uppercase font-bold text-slate-600">
                 <th class="p-2.5">Bil</th><th class="p-2.5">Nama</th><th class="p-2.5">Jawatan</th><th class="p-2.5">Fasiliti</th><th class="p-2.5">Pasukan</th><th class="p-2.5">Pengesahan</th><th class="p-2.5"></th>
               </tr></thead>

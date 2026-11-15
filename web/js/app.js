@@ -196,29 +196,32 @@ async function flushOutbox() {
   }
 }
 
+// The header only shows a status pill when the user must know something:
+// no connection, or records still waiting on this phone. The normal live /
+// periodic state is shown on the dashboard ("Dikemas kini ...") instead.
 function updateSyncBadge() {
-  const dot = $('#syncDot');
-  const text = $('#syncText');
-  if (!dot) return;
+  const badge = $('#syncBadge');
+  if (!badge) return;
   const n = outbox.pending().length;
-  let colour = 'bg-slate-400';
-  let label = 'Menyambung…';
-  if (!navigator.onLine) {
-    colour = 'bg-rose-500';
-    label = 'Luar talian';
-  } else if (!S.opId) {
-    colour = 'bg-emerald-400';
-    label = 'Sedia';
-  } else if (S.realtime === 'live') {
-    colour = 'bg-emerald-400';
-    label = 'Masa nyata';
-  } else if (S.realtime === 'polling') {
-    colour = 'bg-amber-400';
-    label = 'Kemas kini berkala';
-  }
-  if (n) label += ` · ${n} belum dihantar`;
-  dot.className = `w-2 h-2 rounded-full ${colour}`;
-  text.textContent = label;
+  const offline = !navigator.onLine;
+  const show = offline || n > 0;
+  badge.className = `${show ? 'inline-flex' : 'hidden'} items-center gap-1.5 whitespace-nowrap text-[11px] font-bold px-2 py-1 rounded-full border `
+    + (offline ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-900 border-amber-200');
+  if (!show) return;
+  $('#syncDot').className = `w-2 h-2 rounded-full ${offline ? 'bg-rose-500' : 'bg-amber-500'}`;
+  $('#syncText').textContent = n ? `${n} belum dihantar` : 'Luar talian';
+  badge.title = offline ? 'Tiada sambungan internet. Rekod disimpan dalam peranti dan dihantar automatik.' : 'Rekod sedang menunggu untuk dihantar.';
+}
+
+function initials(name) {
+  const words = String(name || '').replace(/^(dr|prof|tn|pn|en|cik)\.?\s+/i, '').split(/\s+/)
+    .filter((w) => w && !/^(bin|binti|bt|bte|b\.|a\/l|a\/p)$/i.test(w));
+  return (words.slice(0, 2).map((w) => w[0]).join('') || 'P').toUpperCase();
+}
+
+function opLabel(o) {
+  const date = o.op_date ? String(o.op_date).split('-').reverse().join('/') : '';
+  return `${o.locality} · ${date || o.code}`;
 }
 
 function renderFreshness() {
@@ -238,28 +241,29 @@ function renderFreshness() {
 function renderHeader() {
   const p = S.profile;
   $('#userName').textContent = p?.full_name || 'Petugas';
+  $('#userInitials').textContent = initials(p?.full_name);
   $('#userMenuName').textContent = p?.full_name || '';
   $('#userMenuRole').textContent = `${({ admin: 'Pentadbir', penyelia: 'Penyelia', petugas: 'Petugas' })[p?.role] || ''} · ${p?.email || ''}`;
   $$('.supervisor-only').forEach((el) => el.classList.toggle('hidden', !isSupervisor()));
   $('#btnOpenAdmin').classList.toggle('hidden', !isAdmin());
   $('#btnOpenAudit').classList.toggle('hidden', !isSupervisor());
   $('#demoBanner').classList.toggle('hidden', !S.demo);
-  $('#btnToggleDemo').textContent = S.demo ? 'Mod Operasi' : 'Mod Demo';
+  $('#btnToggleDemo').textContent = S.demo ? 'Kembali ke operasi sebenar' : 'Mod Demo (latihan)';
 
   const sel = $('#opSelect');
   const list = opsForMode();
   sel.innerHTML = list.length
-    ? list.map((o) => `<option value="${esc(o.id)}" ${o.id === S.opId ? 'selected' : ''}>${esc(o.locality)} · ${esc(o.code)}</option>`).join('')
+    ? list.map((o) => `<option value="${esc(o.id)}" ${o.id === S.opId ? 'selected' : ''}>${esc(opLabel(o))}</option>`).join('')
     : '<option value="">(tiada operasi)</option>';
 
   const op = currentOp();
   const badge = $('#opStatusBadge');
   const map = $('#opMapLink');
   if (op) {
-    const colours = { DRAF: 'bg-slate-300 text-slate-900', AKTIF: 'bg-emerald-400 text-slate-950', SELESAI: 'bg-sky-300 text-slate-950', DISAHKAN: 'bg-white text-teal-900' };
-    badge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${colours[op.status] || ''}`;
+    const colours = { DRAF: 'bg-slate-200 text-slate-800', AKTIF: 'bg-emerald-100 text-emerald-800', SELESAI: 'bg-sky-100 text-sky-800', DISAHKAN: 'bg-teal-700 text-white' };
+    badge.className = `shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${colours[op.status] || ''}`;
     badge.textContent = op.status;
-    $('#opDateTime').textContent = [fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${op.assembly_time}`,
+    $('#opDateTime').textContent = [op.code, fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${op.assembly_time}`,
       (op.start_time || op.end_time) && `Operasi: ${op.start_time || ''} - ${op.end_time || ''}`].filter(Boolean).join(' | ');
     if (op.assembly_point) {
       map.classList.remove('hidden');
@@ -412,6 +416,10 @@ function bindShell() {
   $('#btnUserMenu').addEventListener('click', (e) => {
     e.stopPropagation();
     $('#userMenu').classList.toggle('hidden');
+  });
+  // Choosing any item closes the menu (it must not stay open behind a dialog).
+  $('#userMenu').addEventListener('click', (e) => {
+    if (e.target.closest('button')) $('#userMenu').classList.add('hidden');
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#userMenu')) $('#userMenu').classList.add('hidden');

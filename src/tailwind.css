@@ -18,6 +18,22 @@ body {
 
 summary::-webkit-details-marker { display: none; }
 
+/* Record tables become cards on phones: each cell shows its column name
+   (data-label) above the value instead of squeezing eight columns into 360px. */
+@media (max-width: 767px) {
+  .rtable thead { display: none; }
+  .rtable, .rtable tbody { display: block; width: 100%; }
+  .rtable tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 0.75rem; padding: 0.85rem 0.9rem; }
+  .rtable td { display: block; padding: 0 !important; min-width: 0; text-align: left !important; white-space: normal !important; }
+  .rtable td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 0.15rem;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b;
+  }
+  .rtable td.rt-first { order: -1; grid-column: 1 / -1; font-size: 0.8125rem; }
+  .rtable td.rt-full { grid-column: 1 / -1; }
+  .rtable td.rt-hide { display: none; }
+}
+
 .print-only { display: none; }
 .print-page { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 88mm; gap: 6mm; padding: 8mm; }
 .print-card { border: 2px solid #1e293b; border-radius: 10px; padding: 3mm; overflow: hidden; background: #fff; }

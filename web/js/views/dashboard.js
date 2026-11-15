@@ -70,7 +70,7 @@ export function render() {
   $('#kpiBar').className = `${pct >= 80 ? 'bg-emerald-400' : 'bg-amber-400'} h-full rounded-full transition-all duration-500`;
   const badge = $('#kpiTargetBadge');
   badge.textContent = !t.lokaliti ? 'Sasaran ≥ 80%' : pct >= 80 ? 'Capai sasaran (≥80%)' : 'Sedang berjalan (<80%)';
-  badge.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full ${pct >= 80 ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'}`;
+  badge.className = `shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${pct >= 80 ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'}`;
   $('#kpiTeams').textContent = `${t.pasukan_aktif || 0}/${k.team_count} pasukan`;
 
   $('#kpiCards').innerHTML = [
