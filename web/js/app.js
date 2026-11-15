@@ -166,12 +166,17 @@ function subscribeRealtime() {
   });
 }
 
+// Realtime delivery is best-effort (a phone's websocket can stall without closing),
+// so even while the channel reports 'live' the data is re-read once a minute.
+const LIVE_BACKSTOP_MS = 60000;
+
 function startTimers() {
   clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
     if (!navigator.onLine) return;
     if (outbox.pending().length) await flushOutbox();
-    if (S.realtime !== 'live' && document.visibilityState === 'visible') refresh();
+    const stale = !S.lastLoadedAt || Date.now() - Date.parse(S.lastLoadedAt) >= LIVE_BACKSTOP_MS;
+    if (document.visibilityState === 'visible' && (S.realtime !== 'live' || stale)) refresh();
     renderFreshness();
   }, 20000);
 }
