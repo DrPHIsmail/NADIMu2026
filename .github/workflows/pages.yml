@@ -1,9 +1,13 @@
 # Publishes the static web app (web/) to GitHub Pages.
-# Manual only: enable Pages first (Settings -> Pages -> Source: GitHub Actions).
-# Pages on a private repository requires a paid GitHub plan; see docs/DEPLOY.md.
+# Runs automatically after the CI workflow succeeds for a push to the default
+# branch (and deploys exactly the commit CI tested), or manually from the
+# Actions tab. Pages must be enabled with Source: GitHub Actions.
 name: Deploy web app to GitHub Pages
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -17,12 +21,19 @@ concurrency:
 
 jobs:
   deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

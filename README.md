@@ -20,11 +20,11 @@ Ia dibina semula daripada versi Google Apps Script + Google Sheets. Konsep dan f
 
 | Perkara | Status |
 |---|---|
-| Pangkalan data di projek Supabase `qldevnjpedrjicqihzcu` | **Dipasang** (5 migrasi). Hash setiap fungsi sepadan dengan kod yang diuji. |
+| Pangkalan data: projek Supabase `ixgsinijcbzwnahocupt`, **Singapura** | **Dipasang** (5 migrasi). Kesemua 454 objek pangkalan data (fungsi, lajur, kekangan, indeks, polisi, geran) sepadan dengan kod repo. |
 | Ujian asap di Supabase sebenar (data demo penuh, dalam transaksi yang di-rollback) | **Lulus**: semua angka KPI sama dengan ujian tempatan |
-| Realtime di projek sebenar | **Lulus**: event tiba ±0.2–0.5 s selepas simpan |
-| App web sebenar dalam Chromium, disambung ke Supabase sebenar | **Lulus**: dashboard penyelia berubah sendiri ±3.3 s selepas petugas simpan; alert P1 ±4.5 s |
-| Hosting app web | **Belum**: pilih hosting dahulu (lihat [docs/DEPLOY.md](docs/DEPLOY.md)) |
+| Realtime di projek sebenar | **Lulus**: event tiba ±0.25 s selepas simpan selesai |
+| App web sebenar dalam Chromium, disambung ke Supabase sebenar | **Lulus**: dashboard penyelia berubah sendiri ±4 s selepas petugas simpan; alert P1 ±4.5 s; 0 ralat |
+| Hosting app web | **GitHub Pages**, dihantar automatik selepas CI lulus. Pages perlu diaktifkan sekali (lihat [docs/DEPLOY.md](docs/DEPLOY.md) langkah 3). |
 | Akaun admin pertama | **Belum**: lihat DEPLOY langkah 2 |
 
 Semua data ujian di projek sebenar telah dipadam; projek kini kosong.
@@ -65,7 +65,7 @@ docs/                  Dokumentasi
 | `npm run test:e2e` | 12 senario pelayar: penyelia + petugas + penduduk, luar talian, pengesahan |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css` |
 
-Persediaan tempatan diterangkan dalam [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). GitHub Actions (`.github/workflows/ci.yml`) menjalankan ujian SQL, E2E dan semakan CSS pada setiap push.
+Persediaan tempatan diterangkan dalam [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). GitHub Actions (`.github/workflows/ci.yml`) menjalankan ujian SQL, E2E dan semakan CSS pada setiap push. Apabila CI lulus pada branch lalai, `pages.yml` menghantar `web/` ke GitHub Pages.
 
 ## Dokumentasi
 

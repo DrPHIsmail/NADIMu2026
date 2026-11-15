@@ -1,6 +1,6 @@
 # Indikator dashboard — CALC_V1
 
-Setiap angka di dashboard, jadual pasukan, mesej WhatsApp, CSV dan *snapshot* laporan datang daripada **satu** fungsi pelayan: `app.calc_kpi(operation_id)` (`supabase/migrations/20261115093433_engine.sql`). Tiada angka dikira semula di telefon. Output membawa `calc_version: "CALC_V1"`. Snapshot laporan yang disahkan menyimpan versi ini bersama datanya, jadi laporan lama kekal boleh ditafsir walaupun takrif berubah kelak.
+Setiap angka di dashboard, jadual pasukan, mesej WhatsApp, CSV dan *snapshot* laporan datang daripada **satu** fungsi pelayan: `app.calc_kpi(operation_id)` (`supabase/migrations/20261115130234_engine.sql`). Tiada angka dikira semula di telefon. Output membawa `calc_version: "CALC_V1"`. Snapshot laporan yang disahkan menyimpan versi ini bersama datanya, jadi laporan lama kekal boleh ditafsir walaupun takrif berubah kelak.
 
 ## Kod status lawatan
 

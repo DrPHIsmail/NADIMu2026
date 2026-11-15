@@ -49,7 +49,7 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
    - fungsi tulis: `SECURITY DEFINER`, `set search_path = ''`, mula dengan `app.require_staff(...)`;
    - fungsi baca: `SECURITY INVOKER`.
 4. Pasang ke Supabase dengan salah satu cara:
-   - `supabase link --project-ref qldevnjpedrjicqihzcu` kemudian `supabase db push`. Versi diambil dari nama fail.
+   - `supabase link --project-ref ixgsinijcbzwnahocupt` kemudian `supabase db push`. Versi diambil dari nama fail.
    - Dashboard SQL Editor / MCP `apply_migration`. Supabase akan merekod versi berdasarkan masa pemasangan; **namakan semula fail repo** supaya sepadan (`select version, name from supabase_migrations.schema_migrations`), seperti yang dibuat untuk lima migrasi pertama.
 5. Selepas memasang, semak **Security Advisor** dan **Performance Advisor**. Amaran yang diterima disenaraikan dalam [SECURITY.md](SECURITY.md).
 6. Jika takrif indikator atau peraturan susulan berubah, naikkan versi (`CALC_V2`, `RULE_V2_…`) dan kemas kini dokumen berkaitan.
@@ -71,4 +71,8 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
 | `e2e` | PostgreSQL 17 + Playwright Chromium → `npm run test:e2e`. Hasil disimpan sebagai artifact jika gagal. |
 | `css` | `npm run build:css`, kemudian pastikan `web/assets/app.css` dalam repo sudah dikemas kini |
 
-`.github/workflows/pages.yml`: hoskan `web/` ke GitHub Pages. Ia hanya dijalankan secara manual dan memerlukan Pages diaktifkan; lihat DEPLOY.
+`.github/workflows/pages.yml` menghantar `web/` ke GitHub Pages:
+- secara automatik selepas CI **lulus** untuk push ke branch lalai, menghantar tepat commit yang diuji;
+- atau secara manual (Actions → Run workflow).
+
+Pages mesti diaktifkan dengan Source: *GitHub Actions*; lihat DEPLOY langkah 3.

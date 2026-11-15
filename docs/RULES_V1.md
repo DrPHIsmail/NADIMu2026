@@ -1,6 +1,6 @@
 # Peraturan susulan — RULE_V1_OP_2026
 
-Senarai **Susulan** dijana dan dikemas kini oleh pelayan (`app.refresh_task`, dalam `supabase/migrations/20261115093433_engine.sql`). Fungsi ini dipanggil secara automatik selepas setiap peristiwa yang berkaitan:
+Senarai **Susulan** dijana dan dikemas kini oleh pelayan (`app.refresh_task`, dalam `supabase/migrations/20261115130234_engine.sql`). Fungsi ini dipanggil secara automatik selepas setiap peristiwa yang berkaitan:
 - lawatan disimpan atau dibatalkan;
 - notis dijana, diserahkan atau dibatalkan;
 - kad stok dipautkan;

@@ -1,24 +1,23 @@
 # Pemasangan dan senarai semak sebelum guna sebenar
 
-Pangkalan data **sudah dipasang** di projek Supabase `qldevnjpedrjicqihzcu`. Lima migrasi dalam `supabase/migrations/` telah dipasang dan disahkan, dan projek kini kosong. Baki kerja ialah tetapan Auth, akaun admin pertama dan hosting app web.
+| Komponen | Keadaan (15/11/2026) |
+|---|---|
+| Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 5 migrasi dipasang; kesemua 454 objek pangkalan data sepadan dengan repo; ujian asap, Realtime dan app sebenar lulus. Projek kosong. |
+| App web | Dihoskan di **GitHub Pages** daripada folder `web/`, secara automatik selepas CI lulus. **Pages perlu diaktifkan sekali** (langkah 3). |
+| Projek lama Tokyo `qldevnjpedrjicqihzcu` | Tidak digunakan lagi dan kosong; padam (langkah 7). |
 
-> **Keputusan yang paling murah dibuat SEKARANG, ketika projek masih kosong:**
-> 1. **Rantau projek.** Projek kini di **Tokyo (ap-northeast-1)**.
->    - Singapura (ap-southeast-1) lebih dekat ke Malaysia, jadi kependaman lebih rendah [Medium confidence].
->    - Semak juga dasar KKM/JKN tentang penyimpanan data kesihatan di luar negara. **This needs verification.**
->    - Untuk menukar rantau, cipta projek baharu (lihat bahagian "Tukar projek / rantau").
-> 2. **URL hosting muktamad.** URL portal dicetak ke dalam QR. **Jangan cetak notis atau kad stok sebelum URL ini muktamad**: QR yang sudah dicetak akan rosak jika hosting bertukar. Domain sendiri (contohnya subdomain rasmi) paling selamat untuk jangka panjang.
+Rantau Malaysia tidak ditawarkan oleh Supabase (senarai rantau semasa tiada `ap-southeast-5`), jadi Singapura dipilih sebagai yang terdekat. Data tetap disimpan di luar Malaysia. Semak dasar KKM/JKN tentang penyimpanan data kesihatan di luar negara. **This needs verification.**
 
-## 1. Tetapan Supabase Auth (Dashboard)
+## 1. Tetapan Supabase Auth (Dashboard projek `NADIMu2026-SG`)
 
 Nama menu di Dashboard Supabase berubah dari semasa ke semasa; cari tetapan yang setara jika label berbeza.
 
 - [ ] **Matikan pendaftaran awam.** Authentication → Sign In / Providers → matikan *Allow new users to sign up*.
-  - Disemak pada 15/11/2026: tetapan ini masih **dibenarkan** (`disable_signup: false`).
-  - Akaun yang mendaftar sendiri tidak boleh berbuat apa-apa (tiada profil staf), tetapi ia tidak sepatutnya wujud.
-- [ ] **URL Configuration → Site URL** = URL app selepas dihoskan. Ini diperlukan untuk pautan e-mel pemulihan kata laluan.
+  - Disemak 15/11/2026: masih **dibenarkan** (`disable_signup: false`).
+  - Akaun yang mendaftar sendiri tidak boleh berbuat apa-apa (tiada profil staf; diuji), tetapi ia tidak sepatutnya wujud.
+- [ ] **URL Configuration → Site URL** = URL app di GitHub Pages (langkah 3). Ini diperlukan untuk pautan e-mel pemulihan kata laluan.
 - [ ] (Disyorkan) Authentication → Passwords: panjang minimum ≥ 10.
-- [ ] (Disyorkan untuk "lupa kata laluan") **SMTP sendiri.** SMTP lalai Supabase sangat terhad dan bertujuan untuk ujian sahaja [Medium confidence; semak dokumentasi semasa]. Lihat bahagian 6.
+- [ ] (Disyorkan untuk "lupa kata laluan") **SMTP sendiri.** SMTP lalai Supabase sangat terhad dan bertujuan untuk ujian sahaja [Medium confidence; semak dokumentasi semasa]. Lihat langkah 6.
 
 ## 2. Akaun admin pertama
 
@@ -35,25 +34,32 @@ Nama menu di Dashboard Supabase berubah dari semasa ke semasa; cari tetapan yang
 
    Staf menukar kata laluan sendiri melalui menu → **Tukar kata laluan**.
 
-## 3. Hosting app web (folder `web/`)
+## 3. Hosting: GitHub Pages
 
-App ialah fail statik: tiada build, tiada pelayan. Hoskan **kandungan folder `web/`**. Semua laluan fail adalah relatif, jadi subpath seperti `/nadimu2026/` juga berfungsi.
+Akaun GitHub Pro membenarkan Pages untuk repo private. **Laman Pages itu sendiri boleh dibuka oleh sesiapa** yang tahu URL; ini dijangka. Fail app tidak mengandungi rahsia, dan semua data dilindungi oleh log masuk serta RLS.
 
-| Pilihan | Kos | Nota |
-|---|---|---|
-| **Cloudflare Pages** (disyorkan) | Percuma | Sambung repo GitHub (repo private disokong). Build command: *(kosong)*. Output directory: `web`. Fail `web/_headers` memberi perlindungan *clickjacking*. |
-| **Netlify** | Percuma | Sama: publish directory `web`, tiada build command. `_headers` disokong. |
-| **GitHub Pages** | Repo ini **private**, jadi Pages memerlukan pelan GitHub berbayar, atau repo dijadikan public | Aliran kerja `.github/workflows/pages.yml` (jalan manual). Settings → Pages → Source: *GitHub Actions*. `_headers` diabaikan. |
+1. [ ] **Aktifkan Pages (sekali sahaja):** repo → **Settings → Pages → Build and deployment → Source: *GitHub Actions***.
+2. [ ] **Hantar versi pertama:** repo → **Actions → Deploy web app to GitHub Pages → Run workflow**. Selepas ini, setiap push ke branch lalai yang **lulus CI** dihantar secara automatik (`.github/workflows/pages.yml`). Commit yang gagal ujian tidak akan dihantar.
+3. [ ] URL app dipaparkan di Settings → Pages, dijangka **`https://drphismail.github.io/NADIMu2026/`**:
+   - app staf ialah `…/NADIMu2026/`;
+   - portal penduduk ialah `…/NADIMu2026/portal.html`.
 
-Selepas hosting:
+   Buka URL app, log masuk, dan pastikan lencana atas bertukar kepada **Masa nyata**.
+4. [ ] Isi **Site URL** Supabase (langkah 1) dengan URL ini.
+5. [ ] Pada telefon: menu → **Pasang di skrin utama**.
 
-- [ ] Buka `<URL>/` dan log masuk. Lencana atas sepatutnya bertukar kepada **Masa nyata**.
-- [ ] Jika portal mahu dihoskan di URL lain atau lebih pendek, isi `portalBaseUrl` dalam `web/config.js`. Contohnya: `'https://acd.contoh.gov.my/portal.html'`.
-- [ ] Pada telefon: menu → **Pasang di skrin utama**.
+> **QR bergantung pada URL ini.** URL portal dicetak ke dalam setiap notis dan kad stok. Selepas QR pertama dicetak, **jangan**:
+> - menukar nama repo;
+> - memindahkan hosting;
+> - mematikan Pages.
+>
+> GitHub tidak menjamin ubah hala selepas nama repo ditukar [Medium confidence], jadi QR lama akan rosak. Jika mahukan domain sendiri (contohnya subdomain rasmi), tetapkan *Custom domain* di Settings → Pages **sebelum** mencetak QR. Domain sendiri juga boleh diisi dalam `portalBaseUrl` (`web/config.js`).
+
+GitHub Pages tidak menyokong header HTTP tersuai, jadi fail `web/_headers` diabaikan di sana. Perlindungan *clickjacking* disediakan oleh app sendiri: app staf tidak akan berjalan dalam frame laman lain (diuji). Meta CSP dan `referrer no-referrer` dalam HTML kekal berkuat kuasa.
 
 ### Setiap kali mengemas kini app
 
-Naikkan `VERSION` dalam `web/sw.js` (dan `appVersion` dalam `web/config.js`). Ini memastikan telefon membuang salinan lama dan memuat fail baharu.
+Naikkan `VERSION` dalam `web/sw.js` (dan `appVersion` dalam `web/config.js`). Ini memastikan telefon membuang salinan lama dan memuat fail baharu. Push ke branch lalai, dan CI serta Pages akan mengendalikan yang selebihnya.
 
 ## 4. Latihan dan ujian penerimaan
 
@@ -88,26 +94,32 @@ App menyokong **tukar** kata laluan selepas log masuk, tetapi tiada butang "lupa
    ```
    Beritahu staf kata laluan sementara itu, dan minta dia menukarnya selepas log masuk.
 
-## 7. Kapasiti dan kos (pelan Free)
+## 7. Padam projek lama (Tokyo)
+
+Projek `NADIMu2026` (`qldevnjpedrjicqihzcu`, Tokyo) tidak lagi digunakan oleh app dan tidak mengandungi data. Pendaftaran awamnya masih terbuka, dan ia mengira dalam had projek aktif pelan Free. Padamkan di Dashboard: projek itu → **Settings → General → Delete project**. Tindakan ini tidak boleh diundur, dan sengaja tidak dibuat secara automatik.
+
+## 8. Kapasiti dan kos (pelan Free)
 
 - **Muat semula data.** Setiap muat semula membaca dashboard dan semua senarai operasi.
-  - Diukur untuk operasi **640 premis / 640 lawatan / 231 tugasan**: ≈ 1.05 MB mentah, ≈ **100 KB dimampatkan**. Supabase menghantar gzip/brotli; ini disahkan pada projek ini.
+  - Diukur untuk operasi **640 premis / 640 lawatan / 231 tugasan**: ≈ 1.05 MB mentah, ≈ **100 KB dimampatkan**. Supabase menghantar gzip/brotli; ini disahkan.
   - Anggaran kasar: 10 peranti × 2 muat semula/minit × 3 jam ≈ **150–200 MB setiap operasi besar**.
 - **Had pelan Free:** kuota *egress* bulanan, projek dijeda selepas tempoh tidak aktif, dan tiada sandaran yang boleh dimuat turun. **This needs verification** pada halaman harga Supabase semasa.
   - Untuk data kesihatan sebenar, pertimbangkan pelan **Pro**, terutamanya untuk sandaran harian dan supaya projek tidak dijeda.
   - Pantau halaman *Usage* selepas operasi pertama.
 - **Ujian beban tempatan:** 10 klien serentak menyimpan 600 lawatan dan 300 ulangan, 0 gagal.
 
-## Tukar projek / rantau
+## Tukar projek / rantau (rujukan)
 
-1. Cipta projek baharu (contohnya rantau Singapura).
+Langkah ini telah dibuat sekali (Tokyo → Singapura, 15/11/2026):
+
+1. Cipta projek baharu.
 2. Pasang 5 migrasi **mengikut turutan nama fail**, menggunakan salah satu cara:
    - SQL Editor;
    - `supabase link --project-ref <ref>` kemudian `supabase db push`;
    - MCP `apply_migration`.
+
+   Jika bukan melalui CLI, namakan semula fail repo mengikut versi yang direkod (`select version, name from supabase_migrations.schema_migrations`).
 3. Kemas kini app web dengan URL dan *publishable key* baharu:
    - `web/config.js`: `supabaseUrl`, `supabaseKey`;
    - meta **Content-Security-Policy** dalam `web/index.html` **dan** `web/portal.html` (`connect-src https://<ref>.supabase.co wss://<ref>.supabase.co`). Jika ini terlupa, pelayar menyekat semua sambungan.
 4. Ulang langkah 1–2 dokumen ini, kemudian padam projek lama.
-
-Versi migrasi dalam repo dipadankan dengan versi yang direkod Supabase, supaya Supabase CLI melihat repo dan projek sebagai selari. Pada projek baharu, `supabase db push` akan merekod versi yang sama.

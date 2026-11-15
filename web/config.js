@@ -3,9 +3,9 @@
 // If you change the Supabase project, also update the Content-Security-Policy
 // <meta> tag in index.html and portal.html.
 window.NADIMU_CONFIG = {
-  supabaseUrl: 'https://qldevnjpedrjicqihzcu.supabase.co',
-  supabaseKey: 'sb_publishable_vWytI_-A6GGx3eYIDu9eFA__I1NSUBV',
+  supabaseUrl: 'https://ixgsinijcbzwnahocupt.supabase.co',
+  supabaseKey: 'sb_publishable_Ff4KIR-JwVsM2R8zhQgMVA_5tbtGv3Y',
   // Base URL printed in QR codes. Leave null to use the site this page is served from.
   portalBaseUrl: null,
-  appVersion: '1.0.0'
+  appVersion: '1.0.1'
 };

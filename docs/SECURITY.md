@@ -68,4 +68,5 @@ Jalankan semula Security Advisor selepas setiap migrasi baharu. Sebarang amaran 
    - Nyahaktifkan *deployment* Apps Script lama yang boleh diakses tanpa log masuk.
 3. **Kata laluan staf:** gunakan kata laluan unik (minimum yang ditetapkan di Supabase Auth). Bila staf berhenti, nyahaktifkan profilnya dalam panel Admin; akses ditolak serta-merta.
 4. **Kunci `service_role` / *secret key* Supabase tidak boleh** dimasukkan ke dalam repo, app web atau mana-mana fail yang dikongsi. App hanya menggunakan *publishable key*, yang memang direka untuk awam.
-5. **Lokasi data (residensi).** Projek kini di rantau Tokyo. Semak dasar KKM/JKN mengenai penyimpanan data kesihatan di luar negara sebelum guna data sebenar. **This needs verification.**
+5. **Lokasi data (residensi).** Projek berada di rantau **Singapura**; Supabase tidak menawarkan rantau Malaysia. Semak dasar KKM/JKN mengenai penyimpanan data kesihatan di luar negara sebelum guna data sebenar. **This needs verification.**
+6. **Clickjacking.** GitHub Pages tidak boleh menghantar header `X-Frame-Options`/`frame-ancestors`. Sebagai ganti, app staf mengosongkan halaman dan berhenti jika dibuka dalam frame laman lain (diuji). `web/_headers` hanya berkesan jika app dipindahkan ke Cloudflare Pages/Netlify.

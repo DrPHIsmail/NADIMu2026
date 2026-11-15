@@ -12,6 +12,13 @@ import * as petugas from './views/petugas.js';
 import * as operation from './views/operation.js';
 import * as admin from './views/admin.js';
 
+// GitHub Pages cannot send X-Frame-Options / frame-ancestors headers, so the staff
+// app refuses to run inside another site's frame (clickjacking protection).
+if (window.top !== window.self) {
+  document.documentElement.innerHTML = '';
+  throw new Error('NADIMu: app staf tidak boleh dibuka dalam frame.');
+}
+
 const S = ctx.state;
 const views = [dashboard, borang, susulan, pasukan, petugas];
 let channel = null;

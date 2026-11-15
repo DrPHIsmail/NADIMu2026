@@ -78,7 +78,7 @@ Semua fungsi tulis lain mengikut corak yang sama: semak peranan, kunci baris, sa
   | **Luar talian** | Tiada rangkaian | Data simpanan peranti dipaparkan; outbox menunggu |
 
   App juga memuat semula bila tab kembali kelihatan dan bila talian pulih.
-- Diukur di projek sebenar: event tiba ±0.2–0.5 s selepas *commit*. Dashboard penyelia berubah ±3.3 s selepas petugas menekan Simpan; ini merangkumi simpan, event, debounce dan 6 bacaan.
+- Diukur di projek sebenar (Singapura): event tiba ±0.25 s selepas simpan selesai. Dashboard penyelia berubah ±4 s selepas petugas menekan Simpan; ini merangkumi simpan, event, debounce 700 ms dan 6 bacaan. Ukuran ini dibuat dari pelayan ujian, bukan dari Malaysia.
 - *Had diketahui:* event `DELETE` dengan penapis mungkin tidak dihantar oleh Realtime [Medium confidence]. Satu-satunya pemadaman dalam app ialah membuang petugas dari roster; ia akan kelihatan melalui bacaan sandaran (≤ 60 s).
 
 ## Luar talian
