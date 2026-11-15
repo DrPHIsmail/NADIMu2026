@@ -1,0 +1,223 @@
+// End-to-end test: two users (supervisor on desktop, field officer on a phone)
+// against the local dev server. Covers live dashboard updates, QR -> portal ->
+// P1 alert, follow-up closure rules, duplicate prevention, offline outbox and
+// Bahagian D locking.   node tests/e2e/run.mjs
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import fs from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+
+process.env.DEV_DB = process.env.DEV_DB || 'nadimu_e2e';
+const { start, DEV_USERS } = await import('../../scripts/dev-server.mjs');
+
+const PORT = Number(process.env.E2E_PORT || 8799);
+const BASE = `http://127.0.0.1:${PORT}`;
+const OUT = process.env.E2E_OUT || path.resolve('test-results');
+fs.mkdirSync(OUT, { recursive: true });
+
+const server = await start({ reset: true, port: PORT });
+const browser = await chromium.launch();
+const consoleErrors = [];
+let currentStep = '';
+
+function track(page, who) {
+  page.on('console', (m) => {
+    // 400s are API validation refusals that the test provokes on purpose and the UI shows.
+    if (m.type() === 'error' && !/websocket|realtime|ERR_CONNECTION|404 \(Not Found\)|status of 400/i.test(m.text())) consoleErrors.push(`${who}: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => consoleErrors.push(`${who}: PAGEERROR ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+}
+
+async function login(page, email) {
+  const u = DEV_USERS.find((x) => x.email === email);
+  await page.goto(`${BASE}/`);
+  await page.fill('#loginEmail', u.email);
+  await page.fill('#loginPassword', u.password);
+  await page.click('#loginButton');
+  await page.waitForSelector('#appView:not(.hidden)');
+}
+
+const tab = (page, name) => page.locator(`.tab-btn[data-tab="${name}"]:visible`).first().click();
+const toastText = async (page) => (await page.waitForSelector('#toast:not(.hidden)')).textContent();
+
+async function step(name, fn) {
+  currentStep = name;
+  const t = Date.now();
+  await fn();
+  console.log(`  ✔ ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
+}
+
+const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const fieldCtx = await browser.newContext({ ...devices['Pixel 7'] });
+const admin = await adminCtx.newPage();
+const field = await fieldCtx.newPage();
+track(admin, 'penyelia');
+track(field, 'petugas');
+
+try {
+  console.log('E2E NADI Muallim');
+
+  await step('admin creates an operation', async () => {
+    await login(admin, 'admin@local.test');
+    await admin.click('#btnNoOpCreate');
+    await admin.fill('#f_code', 'OP-E2E-1');
+    await admin.fill('#f_locality', 'Kg. Ujian E2E');
+    await admin.fill('#f_op_date', '2026-11-20');
+    await admin.fill('#f_official_phone', '05-0000000');
+    await admin.fill('#f_team_count', '3');
+    await admin.click('#opForm button[type="submit"]');
+    await admin.waitForFunction(() => document.querySelector('#opSelect').textContent.includes('OP-E2E-1'));
+  });
+
+  await step('admin adds a rostered officer linked to an account', async () => {
+    await tab(admin, 'petugas');
+    await admin.fill('#rosName', 'Petugas Satu');
+    await admin.fill('#rosPosition', 'PPP');
+    await admin.fill('#rosFacility', 'KKTM');
+    await admin.selectOption('#rosTeam', '1');
+    await admin.waitForSelector('#rosUser option:nth-child(2)', { state: 'attached' });
+    await admin.selectOption('#rosUser', { label: 'Petugas Satu · petugas1@local.test' });
+    await admin.click('#rosterForm button[type="submit"]');
+    await admin.waitForSelector('#rosterBody >> text=PETUGAS SATU');
+    await tab(admin, 'dashboard');
+  });
+
+  await step('field officer records a symptomatic household on a phone', async () => {
+    await login(field, 'petugas1@local.test');
+    await tab(field, 'borang');
+    await field.fill('#inpAddress', 'No 5 Jalan Ujian');
+    await field.click('.status-btn[data-status="1"]');
+    await field.fill('#inpOccupants', '4');
+    await field.click('#symptomChips [data-code="Demam panas mengejut"]');
+    await field.fill('#inpRef', '1');
+    await field.fill('#inpHeadName', 'Ahmad');
+    await field.fill('#inpHeadPhone', '0123456789');
+    await field.click('#btnSaveVisit');
+    const t = await toastText(field);
+    if (!/PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
+    await field.waitForSelector('#visitTableBody >> text=No 5 Jalan Ujian');
+  });
+
+  await step('supervisor dashboard updates by itself (no click)', async () => {
+    await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 1 premis)'), null, { timeout: 30000 });
+    const symp = await admin.textContent('#kpiCards');
+    if (!/5\. Kes bergejala\s*1/.test(symp.replace(/\s+/g, ' '))) throw new Error(`symptomatic not shown: ${symp}`);
+  });
+
+  let portal;
+  await step('locked house -> QR issued by the server -> resident portal reports a warning sign', async () => {
+    await field.fill('#inpAddress', 'No 7 Jalan Ujian');
+    await field.click('.status-btn[data-status="2"]');
+    await field.click('#btnSaveVisitQr');
+    await field.waitForSelector('#qrBox svg');
+    const heading = await field.textContent('[role="dialog"] h3');
+    if (!/NTC-/.test(heading)) throw new Error(`no notice code: ${heading}`);
+    [portal] = await Promise.all([fieldCtx.waitForEvent('page'), field.click('#qrOpen')]);
+    track(portal, 'penduduk');
+    await portal.waitForSelector('#residentForm:not(.hidden)');
+    if (!/Kg\. Ujian E2E/.test(await portal.textContent('#pLocality'))) throw new Error('portal locality missing');
+    await portal.check('#fConfirm');
+    await portal.fill('#fHousehold', '3');
+    await portal.fill('#fScreened', '3');
+    await portal.check('#warningBoxes input[value="Pendarahan gusi/hidung"]');
+    await portal.waitForSelector('#urgentBanner:not(.hidden)');
+    await portal.click('#btnSubmit');
+    await portal.waitForSelector('#successCard:not(.hidden)');
+    if (!/Tanda amaran/.test(await portal.textContent('#successLabel'))) throw new Error('resident not told to seek care');
+    await field.click('[role="dialog"] [data-close]');
+  });
+
+  await step('supervisor receives the P1 alert and sees a Segera task first', async () => {
+    await admin.waitForSelector('#alertsBox:not(.hidden)', { timeout: 30000 });
+    await tab(admin, 'susulan');
+    const first = admin.locator('#taskList > div').first();
+    const text = await first.textContent();
+    if (!/Segera/.test(text) || !/No 7 Jalan Ujian/.test(text)) throw new Error(`first task: ${text.slice(0, 200)}`);
+    if (!/0123456789|Dilaporkan: Pendarahan/.test(await admin.textContent('#taskList'))) throw new Error('response details missing');
+  });
+
+  await step('closing a task requires a note; override is recorded', async () => {
+    await admin.locator('#taskList > div').first().locator('[data-action="update"]').click();
+    await admin.selectOption('#tStatus', 'Selesai');
+    await admin.click('#taskForm button[type="submit"]');
+    await admin.waitForSelector('#tError:not(.hidden)');
+    if (!/rekod tindakan sebenar/i.test(await admin.textContent('#tError'))) throw new Error('note not enforced');
+    await admin.fill('#tNote', 'Dihubungi 6.15 ptg; pesakit ke Jabatan Kecemasan Hospital Slim River.');
+    await admin.click('#taskForm button[type="submit"]');
+    await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
+    await admin.selectOption('#taskFilterWait', 'all');
+    await admin.waitForSelector('#taskList >> text=Status: Selesai');
+    await tab(admin, 'dashboard');
+    await admin.click('#alertsBox [data-ack]');
+    await admin.waitForSelector('#alertsBox', { state: 'hidden' });
+  });
+
+  await step('duplicate address is caught and becomes a revisit', async () => {
+    await field.fill('#inpAddress', 'No. 5, Kampung Ujian');
+    await field.waitForSelector('#dupBox:not(.hidden) >> text=PRM-E2E-001');
+    await field.click('#dupBox [data-use]');
+    await field.waitForSelector('#pickedPremise:not(.hidden)');
+    await field.click('.status-btn[data-status="1"]');
+    await field.fill('#inpOccupants', '5');
+    await field.click('#btnSaveVisit');
+    const t = await toastText(field);
+    if (!/Lawatan semula disimpan: PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
+  });
+
+  await step('offline visit is queued on the phone and sent when back online', async () => {
+    await fieldCtx.setOffline(true);
+    await field.fill('#inpAddress', 'No 9 Jalan Ujian');
+    await field.click('.status-btn[data-status="2"]');
+    await field.click('#btnSaveVisit');
+    const t = await toastText(field);
+    if (!/Tiada talian/.test(t)) throw new Error(`unexpected toast: ${t}`);
+    await field.waitForSelector('#outboxList:not(.hidden) >> text=No 9 Jalan Ujian');
+    if (!/belum dihantar/.test(await field.textContent('#syncText'))) throw new Error('pending count not shown');
+    await fieldCtx.setOffline(false);
+    await field.waitForSelector('#outboxList', { state: 'hidden', timeout: 30000 });
+    await field.waitForSelector('#visitTableBody >> text=No 9 Jalan Ujian');
+  });
+
+  await step('dashboard totals are computed from records', async () => {
+    await admin.click('#btnRefresh');
+    await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 3 premis)'));
+    const cards = (await admin.textContent('#metricCards')).replace(/\s+/g, ' ');
+    if (!/A\. Premis unik 3/.test(cards) || !/B\. Lawatan fizikal 4/.test(cards)) throw new Error(`metric cards: ${cards}`);
+  });
+
+  await step('Bahagian D verification locks field entry', async () => {
+    await tab(admin, 'pasukan');
+    await admin.fill('#vName', 'Dr. Pengesah Ujian');
+    await admin.click('#verifyForm button[type="submit"]');
+    await admin.waitForSelector('#verifyContent >> text=Disahkan oleh Dr. Pengesah Ujian');
+    await field.reload();
+    await field.waitForSelector('#appView:not(.hidden)');
+    await tab(field, 'borang');
+    await field.waitForSelector('#lockedNotice:not(.hidden)');
+  });
+
+  await step('an invalid QR token is refused politely', async () => {
+    const p = await fieldCtx.newPage();
+    track(p, 'penduduk2');
+    await p.goto(`${BASE}/portal.html?t=AAAAAAAAAAAAAAAAAAAAAAAA`);
+    await p.waitForSelector('#errorBox:not(.hidden)');
+    await p.close();
+  });
+
+  await admin.screenshot({ path: path.join(OUT, 'e2e-supervisor.png'), fullPage: true });
+  await field.screenshot({ path: path.join(OUT, 'e2e-field.png'), fullPage: false });
+  if (consoleErrors.length) throw new Error(`console errors:\n${consoleErrors.join('\n')}`);
+  console.log('E2E PASSED');
+} catch (e) {
+  console.log(`  ✘ ${currentStep}: ${e.message}`);
+  await admin.screenshot({ path: path.join(OUT, 'e2e-failure-supervisor.png'), fullPage: true }).catch(() => {});
+  await field.screenshot({ path: path.join(OUT, 'e2e-failure-field.png'), fullPage: true }).catch(() => {});
+  if (consoleErrors.length) console.log(`console errors:\n${consoleErrors.join('\n')}`);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await server.close();
+}

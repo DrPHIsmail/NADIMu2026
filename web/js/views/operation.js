@@ -1,0 +1,167 @@
+// Operation details (create / edit / status), community notification (Fungsi A), audit trail.
+import { ctx, currentOp, isSupervisor } from '../ctx.js';
+import { $, esc, toast, copyText, fmtOpDate, fmtDateTime } from '../util.js';
+import { modalHeader } from '../modal.js';
+
+const S = ctx.state;
+let template = 'leader';
+
+export function init() {
+  $('#btnEditOp').addEventListener('click', () => openOpModal(currentOp()));
+  $('#btnNewOp').addEventListener('click', () => openOpModal(null));
+  $('#btnNoOpCreate').addEventListener('click', () => openOpModal(null));
+  $('#btnPemakluman').addEventListener('click', openPemakluman);
+  $('#btnOpenAudit').addEventListener('click', openAudit);
+}
+
+const FIELDS = [
+  ['locality', 'Nama lokaliti / taman / kampung *', 'text', 120],
+  ['op_date', 'Tarikh operasi', 'date'],
+  ['assembly_time', 'Masa berkumpul petugas', 'text', 40, '5.00 petang'],
+  ['start_time', 'Masa mula operasi', 'text', 40, '5.30 petang'],
+  ['end_time', 'Masa tamat operasi', 'text', 40, '7.30 malam'],
+  ['assembly_point', 'Tempat berkumpul', 'text', 160],
+  ['assembly_lat', 'Latitud titik berkumpul', 'number'],
+  ['assembly_lng', 'Longitud titik berkumpul', 'number'],
+  ['coordinator_name', 'Nama penyelaras PKD', 'text', 120],
+  ['official_phone', 'Nombor telefon rasmi', 'text', 80],
+  ['recipient_type', 'Kategori penerima pemakluman', 'text', 120, 'Pengerusi JPKK / Ketua Kampung'],
+  ['recipient_name', 'Nama penerima / wakil komuniti', 'text', 160],
+  ['access_notes', 'Nota akses / kerjasama komuniti', 'text', 400],
+  ['referral_facilities', 'Fasiliti rujukan kecemasan (dipapar kepada penduduk)', 'text', 300],
+  ['team_count', 'Bilangan pasukan', 'number'],
+  ['required_staff', 'Sasaran petugas', 'number'],
+  ['unresponded_hours', 'Ambang belum respons (jam)', 'number'],
+  ['token_ttl_hours', 'Tempoh sah notis QR (jam)', 'number']
+];
+
+function openOpModal(op) {
+  if (!isSupervisor()) return;
+  const isNew = !op;
+  const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, is_demo: S.demo };
+  const dlg = ctx.openModal(`${modalHeader('Pengurusan operasi', isNew ? 'Mulakan Operasi ACD Baharu' : `Kemas kini ${esc(op.code)}`)}
+    <form id="opForm" class="p-5 space-y-3 text-xs">
+      ${isNew ? `<div><label for="f_code" class="block font-bold mb-1">ID operasi (kosongkan untuk auto, cth. OP-KETO-20261120)</label>
+        <input id="f_code" type="text" maxlength="40" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase" /></div>` : ''}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        ${FIELDS.map(([k, label, type, max, ph]) => `<div class="${['locality', 'access_notes', 'referral_facilities'].includes(k) ? 'sm:col-span-2' : ''}">
+          <label for="f_${k}" class="block font-bold mb-1">${label}</label>
+          <input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
+            value="${esc(v[k] ?? '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" ${k === 'locality' ? 'required' : ''} /></div>`).join('')}
+      </div>
+      ${isNew ? `<label class="flex items-center gap-2 font-bold"><input id="f_is_demo" type="checkbox" ${v.is_demo ? 'checked' : ''} class="w-4 h-4" /> Operasi demo / latihan (dipisahkan daripada data sebenar)</label>` : `
+      <div><label for="f_status" class="block font-bold mb-1">Status operasi</label>
+        <select id="f_status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" ${op.status === 'DISAHKAN' ? 'disabled' : ''}>
+          ${['DRAF', 'AKTIF', 'SELESAI'].map((s) => `<option ${s === op.status ? 'selected' : ''}>${s}</option>`).join('')}
+          ${op.status === 'DISAHKAN' ? '<option selected>DISAHKAN</option>' : ''}
+        </select></div>`}
+      <div id="opError" class="hidden p-2 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-900"></div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button type="submit" class="flex-1 bg-teal-700 text-white font-bold py-2.5 rounded-xl text-sm">${isNew ? 'Cipta operasi' : 'Simpan'}</button>
+        ${isNew && S.demo ? '<button type="button" id="btnSeedDemo" class="flex-1 bg-amber-500 font-bold py-2.5 rounded-xl text-sm">Jana operasi demo lengkap</button>' : ''}
+      </div>
+    </form>`, { wide: true });
+  const seedBtn = dlg.querySelector('#btnSeedDemo');
+  if (seedBtn) seedBtn.addEventListener('click', async () => { ctx.closeModal(); await ctx.seedDemo(); });
+  dlg.querySelector('#opForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = {};
+    for (const [k] of FIELDS) p[k] = dlg.querySelector(`#f_${k}`).value;
+    if (isNew) {
+      p.code = dlg.querySelector('#f_code').value.trim().toUpperCase();
+      p.is_demo = dlg.querySelector('#f_is_demo').checked;
+    } else {
+      p.id = op.id;
+      p.revision = op.revision;
+    }
+    try {
+      const saved = await ctx.call('save_operation', { p });
+      const status = !isNew && dlg.querySelector('#f_status');
+      if (status && !status.disabled && status.value !== op.status) {
+        await ctx.call('set_operation_status', { p_operation_id: op.id, p_status: status.value });
+      }
+      ctx.closeModal();
+      toast(isNew ? `Operasi ${saved.code} dicipta.` : 'Maklumat operasi dikemas kini.');
+      await ctx.reloadOperations(saved.id);
+    } catch (ex) {
+      const err = dlg.querySelector('#opError');
+      err.classList.remove('hidden');
+      err.textContent = ex.message;
+    }
+  });
+}
+
+function pemaklumanText(f) {
+  const recipient = f.recName ? `${f.recType} (${f.recName})` : f.recType;
+  if (template === 'leader') {
+    return [
+      'Assalamualaikum dan salam sejahtera.', '', 'PEMAKLUMAN AKTIVITI ACD DENGGI', '',
+      `Lokaliti: ${f.loc}`, `Tarikh: ${f.date}`, `Masa operasi: ${f.time}`, '',
+      'Pasukan PKD Muallim akan menjalankan lawatan dan saringan kesihatan berkaitan aktiviti kawalan denggi di lokaliti ini.', '',
+      `Mohon bantuan pihak ${recipient} memaklumkan penduduk dan menyelaraskan akses pasukan, jika berkaitan. Penduduk boleh mendapatkan pengesahan melalui penyelaras yang dinyatakan.`,
+      ...(f.note ? ['', `Nota akses / kerjasama: ${f.note}`] : []),
+      '', `Penyelaras: ${f.coord}`, `No. rasmi: ${f.phone}`, '', 'Terima kasih atas kerjasama.'
+    ].join('\n');
+  }
+  return [
+    'Assalamualaikum dan salam sejahtera.', '', 'HEBAHAN KOMUNITI: SARINGAN KESIHATAN DENGGI (ACD) PKD MUALLIM', '',
+    'Dimaklumkan bahawa pasukan kesihatan daripada Pejabat Kesihatan Daerah Muallim akan menjalankan lawatan dari rumah ke rumah bagi saringan demam denggi dan pemeriksaan persekitaran di:', '',
+    `Lokaliti: ${f.loc}`, `Tarikh: ${f.date}`, `Masa operasi: ${f.time}`, '',
+    'Mohon kerjasama penduduk untuk memberikan laluan pemeriksaan kepada petugas kesihatan yang memakai kad pengenalan rasmi KKM. Jika anda tiada di rumah semasa lawatan, kad notis susulan berimbas QR rasmi akan ditinggalkan di premis anda.',
+    ...(f.note ? ['', `Makluman tambahan: ${f.note}`] : []),
+    '', `Sebarang pengesahan lanjut boleh hubungi Penyelaras PKD Muallim (${f.coord}) di talian ${f.phone}.`, '',
+    `Terima kasih atas kerjasama komuniti ${f.loc}.`
+  ].join('\n');
+}
+
+function openPemakluman() {
+  const op = currentOp();
+  if (!op) return;
+  const dlg = ctx.openModal(`${modalHeader('Fungsi A: hebahan komuniti tanpa data peribadi', 'Jana & Salin Pemakluman Awal ACD')}
+    <div class="p-5 space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input id="n_loc" value="${esc(op.locality)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Lokaliti" />
+        <input id="n_date" value="${esc(fmtOpDate(op.op_date))}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Tarikh" />
+        <input id="n_time" value="${esc(`${op.start_time || ''} hingga ${op.end_time || ''}`)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Masa operasi" />
+        <input id="n_recType" value="${esc(op.recipient_type || 'Pengerusi JPKK / Ketua Kampung')}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Kategori penerima" />
+        <input id="n_recName" value="${esc(op.recipient_name || '')}" placeholder="Nama penerima (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Nama penerima" />
+        <input id="n_coord" value="${esc(op.coordinator_name || '')}" placeholder="Penyelaras" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Penyelaras" />
+        <input id="n_phone" value="${esc(op.official_phone || '')}" placeholder="No. rasmi" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="No. telefon rasmi" />
+        <input id="n_note" value="${esc(op.access_notes || '')}" placeholder="Nota akses (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Nota akses" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-tpl="leader" class="tpl px-3 py-1.5 rounded-lg font-bold">1. Pemimpin komuniti / JPKK / JMB</button>
+        <button type="button" data-tpl="resident" class="tpl px-3 py-1.5 rounded-lg font-bold">2. Edaran penduduk</button>
+      </div>
+      <textarea id="n_preview" rows="12" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-[11px]"></textarea>
+      <p class="text-[11px] text-slate-500">Tiada nama pesakit, no. KP, gejala individu, koordinat rumah atau pautan QR premis. Ini pemakluman pentadbiran, bukan notis statutori Akta 342.</p>
+      <button type="button" id="n_copy" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">Salin Mesej</button>
+    </div>`, { wide: true });
+  const gen = () => {
+    const f = Object.fromEntries(['loc', 'date', 'time', 'recType', 'recName', 'coord', 'phone', 'note'].map((k) => [k, dlg.querySelector(`#n_${k}`).value.trim()]));
+    dlg.querySelector('#n_preview').value = pemaklumanText(f);
+    dlg.querySelectorAll('.tpl').forEach((b) => {
+      b.className = `tpl px-3 py-1.5 rounded-lg font-bold ${b.dataset.tpl === template ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+    });
+  };
+  dlg.querySelectorAll('input').forEach((i) => i.addEventListener('input', gen));
+  dlg.querySelectorAll('.tpl').forEach((b) => b.addEventListener('click', () => { template = b.dataset.tpl; gen(); }));
+  dlg.querySelector('#n_copy').addEventListener('click', async () => {
+    toast((await copyText(dlg.querySelector('#n_preview').value)) ? 'Mesej disalin.' : 'Gagal menyalin; salin secara manual.');
+  });
+  gen();
+}
+
+async function openAudit() {
+  try {
+    const rows = await ctx.call('list_audit', { p_operation_id: S.opId, p_limit: 300 });
+    ctx.openModal(`${modalHeader('Jejak audit', `Operasi ${esc(currentOp()?.code || '')}`)}
+      <div class="p-4 overflow-x-auto"><table class="w-full text-[11px]">
+        <thead><tr class="bg-slate-100 font-bold"><th class="p-2 text-left">Masa</th><th class="p-2 text-left">Pengguna</th><th class="p-2 text-left">Tindakan</th><th class="p-2 text-left">Butiran</th></tr></thead>
+        <tbody>${rows.map((a) => `<tr class="border-b border-slate-100"><td class="p-2 whitespace-nowrap">${esc(fmtDateTime(a.at))}</td><td class="p-2">${esc(a.actor_name)}</td>
+          <td class="p-2 font-mono">${esc(a.action)}</td><td class="p-2 font-mono break-all">${esc(JSON.stringify(a.details))}</td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center">Tiada rekod.</td></tr>'}</tbody>
+      </table></div>`, { wide: true });
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}

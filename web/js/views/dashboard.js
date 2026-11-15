@@ -1,0 +1,239 @@
+// Tab 1: real-time dashboard, alerts, charts, results table, reports.
+import { ctx, kpi, currentOp } from '../ctx.js';
+import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge } from '../util.js';
+
+const S = ctx.state;
+let teamChart = null;
+let statusChart = null;
+
+export function init() {
+  $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
+  $('#btnExportCsv').addEventListener('click', exportCsv);
+  $('#btnPrintReport').addEventListener('click', () => window.print());
+  $('#alertsBox').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-ack]');
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await ctx.call('ack_alert', { p_alert_id: btn.dataset.ack });
+      toast('Amaran diakui.');
+      ctx.refresh();
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message, 'error');
+    }
+  });
+}
+
+function card(label, value, sub, tone) {
+  const tones = {
+    teal: 'border-teal-200 text-teal-900', blue: 'border-blue-200 text-blue-900', purple: 'border-purple-200 text-purple-900',
+    rose: 'border-rose-200 text-rose-700', emerald: 'border-emerald-200 text-emerald-700', amber: 'border-amber-200 text-amber-800',
+    slate: 'border-slate-200 text-slate-900'
+  };
+  return `<div class="bg-white rounded-2xl p-3.5 shadow-sm border ${tones[tone] || tones.slate}">
+    <span class="text-[11px] font-bold uppercase tracking-wider block opacity-90">${esc(label)}</span>
+    <div class="mt-1 text-2xl font-extrabold">${esc(value)}</div>
+    <p class="text-[11px] text-slate-500 mt-0.5">${sub}</p></div>`;
+}
+
+export function render() {
+  const k = kpi();
+  const op = currentOp();
+  if (!k || !op) return;
+  const t = k.totals || {};
+  const q = k.qr || {};
+  const tk = k.tasks || {};
+  $('#dashTitle').textContent = `Ringkasan Operasi · ${op.locality}`;
+
+  const alerts = S.dash?.alerts || [];
+  const box = $('#alertsBox');
+  box.classList.toggle('hidden', alerts.length === 0);
+  box.innerHTML = alerts.map((a) => `
+    <div class="p-3 rounded-2xl bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-lg">
+      <div class="text-xs"><strong class="uppercase tracking-wide">${a.kind === 'P1_QR' ? 'Respons QR — tanda amaran' : 'Tanda amaran dikesan petugas'}</strong><br>${esc(a.message)}
+      <span class="opacity-80">· ${esc(fmtDateTime(a.created_at))}</span></div>
+      <button type="button" data-ack="${esc(a.id)}" class="shrink-0 bg-white text-rose-700 font-extrabold text-xs px-3 py-1.5 rounded-lg">Akui</button>
+    </div>`).join('');
+
+  $('#metricCards').innerHTML = [
+    card('A. Premis unik', t.premis_unik ?? 0, `${t.perlu_semakan || 0} perlu semakan pendua`, 'teal'),
+    card('B. Lawatan fizikal', t.lawatan_fizikal ?? 0, `${t.lawatan_semula || 0} lawatan semula`, 'blue'),
+    card('C. Respons QR', q.premis_respons ?? 0, `${q.respons || 0} borang · ${q.notis_aktif || 0} notis aktif`, 'purple'),
+    card('D. Tugasan susulan', tk.aktif ?? 0, `<span class="font-bold text-rose-600">${(tk.segera || 0) + (tk.gejala || 0)} segera/gejala</span>`, 'rose')
+  ].join('');
+
+  const pct = t.liputan_pct ?? 0;
+  $('#kpiPercent').textContent = t.lokaliti ? `${pct}%` : '-';
+  $('#kpiRatio').textContent = `(${t.dilawati || 0} / ${t.lokaliti || 0} premis)`;
+  $('#kpiBar').style.width = `${Math.min(100, pct)}%`;
+  $('#kpiBar').className = `${pct >= 80 ? 'bg-emerald-400' : 'bg-amber-400'} h-full rounded-full transition-all duration-500`;
+  const badge = $('#kpiTargetBadge');
+  badge.textContent = !t.lokaliti ? 'Sasaran ≥ 80%' : pct >= 80 ? 'Capai sasaran (≥80%)' : 'Sedang berjalan (<80%)';
+  badge.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full ${pct >= 80 ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'}`;
+  $('#kpiTeams').textContent = `${t.pasukan_aktif || 0}/${k.team_count} pasukan`;
+
+  $('#kpiCards').innerHTML = [
+    card('1. Premis dalam lokaliti', t.lokaliti ?? 0, `Tidak termasuk ${t.lot_kosong || 0} lot kosong`, 'slate'),
+    card('2. Premis dilawati', t.dilawati ?? 0, 'Disaring oleh petugas', 'emerald'),
+    card('3. Tidak dilawati', t.tidak_dilawati ?? 0, `${t.berkunci || 0} berkunci · ${t.kosong || 0} kosong · ${t.enggan || 0} enggan · ${t.belum || 0} belum`, 'amber'),
+    card('4. Penduduk diperiksa', t.penduduk ?? 0, 'Lawatan Kod 1 terkini setiap premis', 'blue'),
+    card('5. Kes bergejala', t.bergejala ?? 0, 'Demam / gejala denggi', 'rose'),
+    card('6. Rujukan & sampel', `${t.rujukan || 0} / ${t.sampel || 0}`, 'Dirujuk ke KK/Hospital · sampel', 'purple')
+  ].join('');
+
+  $('#envCards').innerHTML = [
+    ['Takungan berpotensi Aedes', t.takungan, 'bg-rose-50/60 border-rose-200 text-rose-800'],
+    ['Tindakan Abate diberi', t.abate, 'bg-teal-50/60 border-teal-200 text-teal-800'],
+    ['Risalah kesihatan diedar', t.risalah, 'bg-indigo-50/60 border-indigo-200 text-indigo-800']
+  ].map(([l, v, c]) => `<div class="p-3 rounded-xl border flex items-center justify-between ${c}"><span class="text-xs font-bold">${l}</span><span class="text-xl font-extrabold">${v || 0}</span></div>`).join('');
+
+  renderCharts(k);
+  renderTable(k);
+  renderSymptomatic();
+}
+
+function renderCharts(k) {
+  if (typeof window.Chart === 'undefined') return;
+  const teams = k.teams || [];
+  const labels = teams.map((x) => `Pasukan ${x.team}`);
+  const data = {
+    labels,
+    datasets: [
+      { label: 'Dalam lokaliti', data: teams.map((x) => x.lokaliti), backgroundColor: '#94a3b8' },
+      { label: 'Dilawati', data: teams.map((x) => x.dilawati), backgroundColor: '#0f766e' },
+      { label: 'Tidak dilawati', data: teams.map((x) => x.tidak_dilawati), backgroundColor: '#f59e0b' }
+    ]
+  };
+  if (teamChart) {
+    teamChart.data = data;
+    teamChart.update();
+  } else {
+    teamChart = new window.Chart($('#teamChart'), {
+      type: 'bar', data,
+      options: { responsive: true, maintainAspectRatio: false, animation: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+  const t = k.totals || {};
+  const sdata = {
+    labels: ['Dilawati', 'Berkunci', 'Kosong', 'Enggan', 'Belum', 'Lot kosong'],
+    datasets: [{ data: [t.dilawati, t.berkunci, t.kosong, t.enggan, t.belum, t.lot_kosong].map((v) => v || 0),
+      backgroundColor: ['#10b981', '#f59e0b', '#94a3b8', '#e11d48', '#cbd5e1', '#78716c'] }]
+  };
+  if (statusChart) {
+    statusChart.data = sdata;
+    statusChart.update();
+  } else {
+    statusChart = new window.Chart($('#statusChart'), {
+      type: 'doughnut', data: sdata,
+      options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+}
+
+const ROWS = [
+  ['lokaliti', 'Jumlah Rumah/Premis dalam Lokaliti'],
+  ['dilawati', 'Jumlah Rumah/Premis Dilawati'],
+  ['tidak_dilawati', 'Jumlah Rumah/Premis Tidak Dilawati (Berkunci/Kosong/Enggan)'],
+  ['penduduk', 'Jumlah Penduduk Diperiksa (ACD)'],
+  ['bergejala', 'Jumlah Kes Bergejala Dikesan', true],
+  ['rujukan', 'Jumlah Rujukan Ke Fasiliti Kesihatan'],
+  ['sampel', 'Jumlah Sampel Diambil di Lapangan'],
+  ['liputan_pct', 'Pencapaian ACD (%)']
+];
+
+function renderTable(k) {
+  const teams = k.teams || [];
+  const t = k.totals || {};
+  const head = `<thead><tr class="bg-teal-900 text-white font-bold text-center"><th class="p-3 text-left min-w-[220px]">PERKARA</th>${teams.map((x) => `<th class="p-2.5">Pasukan ${x.team}</th>`).join('')}<th class="p-2.5 bg-amber-500 text-slate-950">Jumlah</th></tr></thead>`;
+  const body = ROWS.map(([key, label, rose]) => {
+    const pct = key === 'liputan_pct';
+    const cells = teams.map((x) => `<td class="p-2.5 text-center">${pct ? (x.liputan_pct == null ? '-' : `${x.liputan_pct}%`) : (x[key] ?? 0)}</td>`).join('');
+    const total = pct ? (t.liputan_pct == null ? '-' : `${t.liputan_pct}%`) : (t[key] ?? 0);
+    return `<tr class="${pct ? 'bg-teal-50 font-bold' : 'hover:bg-slate-50'}"><td class="p-3 font-semibold ${rose ? 'text-rose-700' : ''}">${label}</td>${cells}<td class="p-2.5 text-center font-extrabold bg-amber-50">${total}</td></tr>`;
+  }).join('');
+  $('#hasilTable').innerHTML = head + `<tbody class="divide-y divide-slate-200">${body}</tbody>`;
+}
+
+function renderSymptomatic() {
+  const rows = (S.visits || []).filter((v) => !v.voided && v.symptomatic_count > 0);
+  $('#sympCountBadge').textContent = `${kpi()?.totals?.bergejala || 0} kes (${rows.length} rekod)`;
+  $('#sympList').innerHTML = rows.length ? rows.map((v) => `
+    <div class="p-3 rounded-xl ${v.warning_signs.length ? 'bg-rose-100 border-rose-400' : 'bg-rose-50/70 border-rose-200'} border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold bg-rose-600 text-white px-2 py-0.5 rounded-md">Pasukan ${esc(v.team)}</span>
+          <span class="text-xs font-bold">${esc(v.address)}</span><span class="text-[11px] font-mono text-slate-500">(${esc(v.premise_code)})</span>
+          ${statusBadge(v.status_code)}
+        </div>
+        <p class="text-xs text-rose-900 mt-1">${v.symptomatic_count} bergejala · ${v.referred_count} dirujuk · ${v.sample_count} sampel
+          ${v.head_name || v.patient_note ? ` · ${esc(v.patient_note || v.head_name)}${v.head_phone ? ` (${esc(v.head_phone)})` : ''}` : ''}</p>
+        <div class="flex flex-wrap gap-1 mt-1">${[...v.symptoms, ...v.warning_signs].map((s) => `<span class="text-[10px] bg-white border border-rose-200 text-rose-800 px-2 py-0.5 rounded-md">${esc(s)}</span>`).join('')}</div>
+      </div>
+      <span class="text-xs font-bold text-purple-800 bg-purple-100 px-2.5 py-1 rounded-lg shrink-0">${esc(v.field_action || '-')}</span>
+    </div>`).join('') : '<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">Tiada kes bergejala direkodkan.</div>';
+}
+
+function copyWhatsapp() {
+  const k = kpi();
+  const op = currentOp();
+  if (!k || !op) return;
+  const t = k.totals;
+  const text = [
+    '*LAPORAN RINGKASAN ACD DENGGI - PKD MUALLIM*',
+    op.is_demo ? '[MOD DEMO — DATA SIMULASI]' : '[DATA OPERASI SEBENAR]',
+    `ID Operasi: ${op.code}`,
+    `Lokaliti: ${op.locality}`,
+    `Tarikh: ${fmtOpDate(op.op_date)} | Masa operasi: ${op.start_time || '-'} - ${op.end_time || '-'}`,
+    `Data setakat: ${fmtDateTime(k.generated_at)}`,
+    '',
+    '*RINGKASAN DAPATAN:*',
+    `1. Premis dalam lokaliti: ${t.lokaliti}`,
+    `2. Premis dilawati: ${t.dilawati}`,
+    `3. Tidak dilawati: ${t.tidak_dilawati} (berkunci ${t.berkunci}, kosong ${t.kosong}, enggan ${t.enggan}, belum ${t.belum})`,
+    `4. Penduduk diperiksa: ${t.penduduk} orang`,
+    `5. Kes bergejala dikesan: ${t.bergejala} orang`,
+    `6. Rujukan fasiliti kesihatan: ${t.rujukan} orang`,
+    `7. Sampel diambil: ${t.sampel}`,
+    `*Pencapaian ACD: ${t.liputan_pct ?? '-'}%*`,
+    '',
+    '*Susulan & QR:*',
+    `- Premis respons QR: ${k.qr.premis_respons} (${k.qr.respons} borang)`,
+    `- Tugasan susulan aktif: ${k.tasks.aktif} (segera ${k.tasks.segera}, gejala ${k.tasks.gejala})`,
+    '',
+    '*Persekitaran (Bahagian C):*',
+    `- Takungan berpotensi Aedes: ${t.takungan} premis`,
+    `- Abate: ${t.abate} premis`,
+    `- Risalah: ${t.risalah} premis`
+  ].join('\n');
+  copyText(text).then((ok) => toast(ok ? 'Laporan disalin. Tampal dalam WhatsApp.' : 'Gagal menyalin — sila salin secara manual.', ok ? 'ok' : 'error'));
+}
+
+function exportCsv() {
+  const k = kpi();
+  const op = currentOp();
+  if (!k || !op) return;
+  const teams = k.teams;
+  const lines = [
+    csvCell(`HASIL DAPATAN ACD DENGGI - ${op.locality.toUpperCase()}`),
+    [csvCell(`ID Operasi: ${op.code}`), csvCell(`Tarikh: ${fmtOpDate(op.op_date)}`), csvCell(`Data setakat: ${fmtDateTime(k.generated_at)}`), csvCell(k.calc_version)].join(','),
+    ['"PERKARA"', ...teams.map((x) => `"Pasukan ${x.team}"`), '"Jumlah"'].join(',')
+  ];
+  for (const [key, label] of ROWS) {
+    lines.push([csvCell(label), ...teams.map((x) => x[key] ?? ''), k.totals[key] ?? ''].join(','));
+  }
+  lines.push('', '"LAMPIRAN 1 (REKOD LAWATAN)"');
+  lines.push(['Bil', 'Masa', 'Kod Premis', 'Alamat', 'Pasukan', 'Kod Status', 'Jenis', 'Penghuni', 'Ketua Rumah', 'No. Telefon',
+    'Bergejala', 'Gejala', 'Tanda Amaran', 'Dirujuk', 'Sampel', 'Takungan', 'Abate', 'Risalah', 'Tindakan', 'Latitud', 'Longitud',
+    'Ketepatan (m)', 'Sumber Lokasi', 'Notis', 'Direkod Oleh', 'Dibatalkan'].map(csvCell).join(','));
+  for (const v of S.visits) {
+    lines.push([v.bil, fmtDateTime(v.recorded_at), v.premise_code, v.address, v.team, v.status_code, v.visit_type,
+      v.occupants_screened, v.head_name || '', v.head_phone || '', v.symptomatic_count, v.symptoms.join('; '),
+      v.warning_signs.join('; '), v.referred_count, v.sample_count, v.breeding ? 'Ya' : 'Tidak', v.abate ? 'Ya' : 'Tidak',
+      v.pamphlet ? 'Ya' : 'Tidak', v.field_action || '', v.latitude ?? '', v.longitude ?? '', v.accuracy_m ?? '',
+      v.location_source || '', v.notice_code || '', v.recorded_by_name || '', v.voided ? `Ya: ${v.void_reason}` : ''].map(csvCell).join(','));
+  }
+  downloadFile(`Hasil_eACD_${op.code}.csv`, `﻿${lines.join('\n')}`, 'text/csv;charset=utf-8');
+  toast('Fail CSV dimuat turun. Fail ini mengandungi data peribadi — simpan dengan selamat.', 'warn');
+}
+

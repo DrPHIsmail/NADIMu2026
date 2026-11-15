@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://qldevnjpedrjicqihzcu.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Maklum Balas Saringan Kesihatan ACD — PKD Muallim</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/portal.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 pb-12 text-[15px]">
+  <header class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-4">
+      <div class="flex items-center gap-3">
+        <img src="assets/logo.png" alt="Jata Negara" class="w-10 h-10 object-contain bg-white rounded-lg p-1" />
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">Pejabat Kesihatan Daerah Muallim</span>
+          <h1 class="text-lg font-extrabold tracking-tight mt-1">Maklum Balas Saringan Kesihatan Denggi (ACD)</h1>
+        </div>
+      </div>
+      <p class="text-sm text-teal-100 mt-1">Notis lawatan susulan rumah berkunci / belum diperiksa</p>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 py-4 space-y-4">
+    <div id="noticeCard" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span id="pLocality" class="text-sm font-bold text-teal-800">Menyemak notis…</span>
+        <span id="pBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">…</span>
+      </div>
+      <p class="text-sm text-slate-600">Kod notis: <strong id="pNotice" class="font-mono">-</strong> · Kod premis: <strong id="pPremise" class="font-mono">-</strong></p>
+      <p class="text-sm text-slate-600">Talian pengesahan PKD Muallim: <strong id="pPhone" class="text-teal-800">-</strong></p>
+      <div id="pDemo" class="hidden text-xs font-bold bg-amber-100 text-amber-900 px-2 py-1 rounded">Ini notis DEMO / latihan.</div>
+      <p class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed"><strong>Notis kerahsiaan:</strong> maklumat ini dikumpul untuk saringan dan tindakan susulan kesihatan oleh petugas yang diberi kuasa sahaja.</p>
+    </div>
+
+    <div id="errorBox" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 space-y-2">
+      <p class="font-extrabold text-rose-800">Notis tidak dapat digunakan</p>
+      <p id="errorText" class="text-sm text-rose-900 leading-relaxed"></p>
+    </div>
+
+    <div id="urgentBanner" class="hidden bg-rose-600 text-white rounded-2xl p-4 shadow-lg border-2 border-rose-300 space-y-2" role="alert">
+      <p class="font-extrabold uppercase tracking-wide text-sm">Amaran klinikal: dapatkan rawatan perubatan sekarang</p>
+      <p class="text-sm leading-relaxed">Anda menandakan <strong>tanda amaran demam denggi</strong>. <strong>JANGAN TUNGGU</strong> lawatan petugas. Sila hadir segera ke <strong id="urgentFacility">fasiliti kesihatan berhampiran</strong>.</p>
+    </div>
+    <div id="feverAdvice" class="hidden bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl p-3 text-sm">
+      Jika ada penghuni yang demam, sila dapatkan pemeriksaan di klinik kesihatan berhampiran secepat mungkin.
+    </div>
+
+    <form id="residentForm" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4" novalidate>
+      <label class="flex items-start gap-3 p-3 rounded-xl bg-teal-50 border border-teal-200 cursor-pointer">
+        <input id="fConfirm" type="checkbox" class="mt-1 w-5 h-5 accent-teal-700" />
+        <span class="text-sm font-semibold text-teal-950">Saya mengesahkan maklum balas ini adalah bagi premis/rumah yang menerima kad notis di atas. *</span>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="fHousehold" class="block text-sm font-bold text-slate-700 mb-1">Jumlah penghuni rumah *</label>
+          <input id="fHousehold" type="number" min="1" max="40" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base font-bold" />
+          <span class="text-xs text-slate-500">Termasuk yang tiada di rumah sekarang</span>
+        </div>
+        <div>
+          <label for="fScreened" class="block text-sm font-bold text-slate-700 mb-1">Bilangan penghuni dalam borang ini *</label>
+          <input id="fScreened" type="number" min="1" max="40" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base font-bold" />
+          <span class="text-xs text-slate-500">Boleh hantar borang tambahan untuk penghuni lain</span>
+        </div>
+      </div>
+
+      <fieldset class="space-y-2 pt-2 border-t border-slate-100">
+        <legend class="text-sm font-extrabold uppercase text-slate-900">A. Gejala dalam tempoh 2 minggu lepas</legend>
+        <p class="text-sm text-slate-600">Tandakan jika mana-mana penghuni mengalaminya (biarkan kosong jika tiada):</p>
+        <div id="symptomBoxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </fieldset>
+
+      <fieldset class="p-3 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
+        <legend class="text-sm font-extrabold uppercase text-rose-900 px-1">B. Tanda amaran (perlu perhatian segera)</legend>
+        <div id="warningBoxes" class="space-y-2"></div>
+      </fieldset>
+
+      <div id="sympCountBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+        <label for="fSympCount" class="block text-sm font-bold text-amber-950">Berapa orang penghuni yang mengalami gejala?</label>
+        <input id="fSympCount" type="number" min="1" max="40" inputmode="numeric" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-base font-bold" />
+        <label for="fNote" class="block text-sm font-bold text-amber-950">Catatan ringkas (contoh: demam hari ke-2)</label>
+        <input id="fNote" type="text" maxlength="300" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm" />
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-slate-100">
+        <div>
+          <label for="fPhone" class="block text-sm font-bold text-slate-700 mb-1">Nombor telefon untuk dihubungi (pilihan)</label>
+          <input id="fPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="Contoh: 012-3456789" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+          <span class="text-xs text-slate-500">Hanya digunakan oleh petugas kesihatan yang diberi kuasa.</span>
+        </div>
+        <div>
+          <label for="fSlot" class="block text-sm font-bold text-slate-700 mb-1">Masa untuk dihubungi / lawatan susulan</label>
+          <select id="fSlot" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+            <option value="">Tiada permohonan masa khas</option>
+            <option>Pagi (8.30 pagi - 12.00 tengah hari)</option>
+            <option>Petang (2.30 petang - 5.00 petang)</option>
+            <option>Lewat petang (5.30 petang - 7.30 malam)</option>
+            <option>Mohon panggilan telefon terlebih dahulu</option>
+          </select>
+          <span class="block text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-1.5">Slot ini ialah <em>permohonan</em>; petugas akan mengesahkan mengikut jadual pasukan.</span>
+        </div>
+      </div>
+
+      <div id="submitStatus" class="hidden p-3 rounded-xl text-sm font-semibold"></div>
+      <button id="btnSubmit" type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3.5 rounded-xl text-base">Hantar Maklum Balas</button>
+    </form>
+
+    <div id="successCard" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-5 space-y-3">
+      <p class="font-extrabold text-emerald-900 text-base">Maklum balas telah diterima & disimpan</p>
+      <p id="successLabel" class="text-sm text-emerald-900 leading-relaxed"></p>
+      <div class="p-3 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-slate-700 space-y-1">
+        <div>ID respons: <strong id="ackId">-</strong></div>
+        <div>Diterima: <strong id="ackAt">-</strong></div>
+      </div>
+      <button id="btnAnother" type="button" class="w-full py-2.5 rounded-xl bg-white border border-emerald-400 text-emerald-900 font-bold text-sm">+ Hantar maklum balas tambahan (penghuni lain di rumah ini)</button>
+    </div>
+  </main>
+</body>
+</html>

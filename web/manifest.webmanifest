@@ -1,0 +1,16 @@
+{
+  "name": "NADI Muallim — e-ACD Denggi",
+  "short_name": "NADI Muallim",
+  "description": "Rekod lawatan ACD denggi, susulan QR dan dashboard masa nyata PKD Muallim.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1b1b",
+  "theme_color": "#115e59",
+  "lang": "ms",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
