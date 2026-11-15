@@ -1,0 +1,31 @@
+# Publishes the static web app (web/) to GitHub Pages.
+# Manual only: enable Pages first (Settings -> Pages -> Source: GitHub Actions).
+# Pages on a private repository requires a paid GitHub plan; see docs/DEPLOY.md.
+name: Deploy web app to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v5
