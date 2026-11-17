@@ -77,3 +77,16 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
 - atau secara manual (Actions → Run workflow).
 
 Pages mesti diaktifkan dengan Source: *GitHub Actions*; lihat DEPLOY langkah 3.
+
+## Field workflow regression checks (v1.1.0)
+
+Run `npm run test:unit` after `npm ci` for the IndexedDB and queue tests.
+The browser suite now includes draft restoration, logout/account separation,
+storage failure, rejection correction, session expiry and reference-list recovery.
+For an existing local Chromium installation, set `CHROMIUM_EXECUTABLE_PATH`.
+The default remains Playwright's installed browser.
+
+`npm run dev` and the browser tests apply SQL using `pg`; only a PostgreSQL
+server is required for those commands. `test:sql` and `test:load` still need
+`psql` and `pgbench`. See [FIELD_REDESIGN.md](FIELD_REDESIGN.md) for storage
+migration, interface behavior, assets and release considerations.

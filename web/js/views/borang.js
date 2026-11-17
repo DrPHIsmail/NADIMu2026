@@ -4,12 +4,14 @@ import { $, $$, esc, uuid, toast, normalizeAddress, statusBadge, fmtDateTime, ma
 import * as outbox from '../outbox.js';
 import { modalHeader } from '../modal.js';
 import * as qr from './qr.js';
+import * as device from '../device-store.js';
 
 const S = ctx.state;
 const form = {
   mode: 'new',            // 'new' | 'existing'
   premiseId: null,        // existing premise
   newPremiseId: uuid(),   // device-generated id for a new premise (stable across retries)
+  visitId: uuid(),
   confirmNew: false,
   status: '1',
   symptoms: new Set(),
@@ -17,8 +19,115 @@ const form = {
   lastTeam: null
 };
 const GPS_WARN_M = 30;
+let draftOwner = null;
+let draftOperation = null;
+let draftTimer = null;
+let draftRevision = 0;
+let draftDirty = false;
+let draftWrites = Promise.resolve();
+let saving = false;
+let activation = 0;
+const volatileDrafts = new Map();
+
+function draftStatus(message, failed = false) {
+  const el = $('#draftStatus');
+  if (el) { el.textContent = message; el.classList.toggle('draft-failed', failed); }
+}
+function snapshotDraft() {
+  return {
+    saved_at: new Date().toISOString(),
+    form: { ...form, symptoms: [...form.symptoms], warnings: [...form.warnings] },
+    values: Object.fromEntries($$('#visitForm input[id], #visitForm select[id], #visitForm textarea[id]').map((el) => [el.id, el.type === 'checkbox' ? el.checked : el.value]))
+  };
+}
+function restoreValue(el, value) {
+  if (el.tagName === 'SELECT' && value !== '' && !Array.from(el.options).some((o) => o.value === String(value))) {
+    el.add(new Option(el.id === 'inpStock' ? 'Kad dipilih - perlu semakan' : String(value), String(value)));
+  }
+  if (el.type === 'checkbox') el.checked = Boolean(value); else el.value = value;
+}
+function markDraft() {
+  if (!draftOwner || !draftOperation || saving) return;
+  draftDirty = true;
+  draftRevision++;
+  draftStatus('Menyimpan draf pada peranti...');
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => preserveDraft(), 300);
+}
+export async function preserveDraft() {
+  if (saving) return false;
+  clearTimeout(draftTimer);
+  if (!draftOwner || !draftOperation || !draftDirty) { await draftWrites; return true; }
+  const owner = draftOwner, operation = draftOperation, revision = draftRevision;
+  const value = snapshotDraft();
+  volatileDrafts.set(`${owner}:${operation}`, value);
+  const write = draftWrites.then(() => device.putDraft(owner, operation, value));
+  draftWrites = write.catch(() => {});
+  try {
+    await write;
+    if (owner === draftOwner && operation === draftOperation && revision === draftRevision) {
+      draftDirty = false;
+      draftStatus(`Draf disimpan pada peranti ${new Date(value.saved_at).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    return true;
+  } catch (error) {
+    if (owner === draftOwner && operation === draftOperation) draftStatus('Draf belum disimpan. Kekalkan halaman ini dan cuba simpan semula.', true);
+    return false;
+  }
+}
+export function detachDraft() {
+  clearTimeout(draftTimer);
+  activation++;
+  draftOwner = null; draftOperation = null; draftDirty = false;
+  resetForm(true);
+}
+export async function activateDraft() {
+  const owner = S.session?.user?.id, operation = S.opId;
+  if (!owner || !operation || (owner === draftOwner && operation === draftOperation)) return;
+  const token = ++activation;
+  draftOwner = owner; draftOperation = operation; draftDirty = false;
+  resetForm(true);
+  render();
+  draftStatus('Borang baharu');
+  try {
+    const draft = volatileDrafts.get(`${owner}:${operation}`) || await device.getDraft(owner, operation);
+    if (token !== activation || !draft) return;
+    const visitId = draft.form?.visitId;
+    if (outbox.pending().some((r) => r.args?.p?.visit_id === visitId) || S.visits.some((v) => v.id === visitId)) {
+      await device.deleteDraft(owner, operation);
+      return;
+    }
+    if (!draft.form || !draft.values) throw new Error('Invalid draft');
+    Object.assign(form, draft.form, { symptoms: new Set(draft.form.symptoms), warnings: new Set(draft.form.warnings) });
+    setMode(form.mode);
+    setStatus(form.status);
+    for (const [id, value] of Object.entries(draft.values)) {
+      const el = document.getElementById(id);
+      if (!el || !el.closest('#visitForm')) continue;
+      restoreValue(el, value);
+    }
+    if (form.mode === 'existing') pickPremise(form.premiseId);
+    renderChips();
+    draftStatus('Draf dipulihkan daripada peranti. Semak sebelum simpan.');
+  } catch (error) { draftStatus('Draf tidak dapat dibuka. Simpanan asal dikekalkan.', true); }
+}
 
 export function init() {
+  $('#visitForm').addEventListener('input', markDraft);
+  $('#visitForm').addEventListener('change', markDraft);
+  $('#visitForm').addEventListener('click', (e) => {
+    if (e.target.closest('[data-status], [data-mode], [data-code], [data-pick], [data-use], [data-confirm-new]')) markDraft();
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const input = document.getElementById(step.dataset.input);
+      input.value = Math.max(0, Math.min(60, num(input.value) + Number(step.dataset.step)));
+      markDraft();
+    }
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (draftDirty) { event.preventDefault(); event.returnValue = ''; }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) preserveDraft(); });
   $$('.premise-mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $$('.status-btn').forEach((b) => b.addEventListener('click', () => setStatus(b.dataset.status)));
   $('#inpAddress').addEventListener('input', debounce(checkDuplicates, 450));
@@ -43,7 +152,7 @@ export function init() {
   $('#symptomChips').addEventListener('click', (e) => toggleChip(e, form.symptoms));
   $('#warningChips').addEventListener('click', (e) => toggleChip(e, form.warnings));
   $('#btnGps').addEventListener('click', captureGps);
-  $('#btnGpsClear').addEventListener('click', clearGps);
+  $('#btnGpsClear').addEventListener('click', () => { clearGps(); markDraft(); });
   ['#inpLat', '#inpLng'].forEach((id) => $(id).addEventListener('input', () => {
     $('#inpLocSrc').value = $('#inpLat').value || $('#inpLng').value ? 'Input manual' : '';
     $('#inpAcc').value = '';
@@ -53,13 +162,28 @@ export function init() {
     save(false);
   });
   $('#btnSaveVisitQr').addEventListener('click', () => save(true));
-  $('#btnResetForm').addEventListener('click', () => resetForm(true));
+  $('#btnResetForm').addEventListener('click', async () => {
+    if (!window.confirm('Kosongkan draf lawatan ini? Rekod yang sudah dihantar tidak berubah.')) return;
+    try {
+      clearTimeout(draftTimer);
+      await draftWrites;
+      await device.deleteDraft(draftOwner, draftOperation);
+      volatileDrafts.delete(`${draftOwner}:${draftOperation}`);
+      resetForm(true); draftDirty = false; draftStatus('Borang baharu');
+    } catch (error) { showFormError(error.message); }
+  });
   $('#btnOpenBatch').addEventListener('click', qr.openBatchModal);
   ['#visitSearch', '#visitFilterStatus', '#visitFilterTeam'].forEach((id) => $(id).addEventListener('input', renderVisits));
   $('#visitTableBody').addEventListener('click', onTableClick);
-  $('#outboxList').addEventListener('click', (e) => {
+  $('#outboxList').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-discard]');
-    if (b && window.confirm('Buang rekod yang gagal ini? Ia tidak akan dihantar.')) outbox.discardFailed(b.dataset.discard);
+    try {
+      if (b && window.confirm('Buang rekod yang gagal ini? Ia tidak akan dihantar.')) await outbox.discardFailed(b.dataset.discard);
+      const retry = e.target.closest('[data-retry]');
+      if (retry) { await outbox.retryFailed(retry.dataset.retry); await ctx.flushOutbox(); }
+      const edit = e.target.closest('[data-correct]');
+      if (edit) await correctFailed(edit.dataset.correct);
+    } catch (error) { showFormError(error.message); }
   });
   setMode('new');
   setStatus('1');
@@ -71,6 +195,7 @@ function setMode(mode) {
   $$('.premise-mode').forEach((b) => {
     const on = b.dataset.mode === mode;
     b.className = `premise-mode px-3 py-2 rounded-xl text-xs font-bold border ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}`;
+    b.setAttribute('aria-pressed', String(on));
   });
   $('#newPremiseBox').classList.toggle('hidden', mode !== 'new');
   $('#existingPremiseBox').classList.toggle('hidden', mode !== 'existing');
@@ -89,6 +214,7 @@ function setStatus(code) {
     const on = b.dataset.status === code;
     const colour = { 1: 'bg-emerald-600 border-emerald-600', 2: 'bg-amber-500 border-amber-500', 3: 'bg-slate-600 border-slate-600', 4: 'bg-rose-600 border-rose-600', 6: 'bg-stone-600 border-stone-600' }[b.dataset.status];
     b.className = `status-btn py-2 rounded-xl text-xs font-bold border ${on ? `${colour} text-white` : 'bg-white text-slate-700 border-slate-300'}`;
+    b.setAttribute('aria-pressed', String(on));
   });
   const visited = code === '1';
   $('#householdBox').classList.toggle('hidden', !visited);
@@ -163,6 +289,7 @@ function pickPremise(id) {
 }
 
 async function checkDuplicates() {
+  const owner = draftOwner, operation = draftOperation, visitId = form.visitId;
   const box = $('#dupBox');
   const address = $('#inpAddress').value.trim();
   if (address.length < 1 || form.mode !== 'new') {
@@ -176,7 +303,7 @@ async function checkDuplicates() {
     const norm = normalizeAddress(address, currentOp()?.locality);
     matches = allPremises().filter((p) => p.address_norm === norm);
   }
-  if (address !== $('#inpAddress').value.trim()) return;   // user kept typing
+  if (address !== $('#inpAddress').value.trim() || owner !== draftOwner || operation !== draftOperation || visitId !== form.visitId || form.mode !== 'new') return;
   if (!matches.length) {
     box.classList.add('hidden');
     return;
@@ -193,6 +320,8 @@ async function checkDuplicates() {
 // GPS
 // ---------------------------------------------------------------------------
 function captureGps() {
+  const owner = draftOwner, operation = draftOperation, visitId = form.visitId;
+  const current = () => owner === draftOwner && operation === draftOperation && visitId === form.visitId && !saving;
   const msg = $('#gpsMsg');
   if (!navigator.geolocation) {
     msg.textContent = 'Geolokasi tidak disokong pelayar ini. Masukkan koordinat secara manual.';
@@ -200,6 +329,7 @@ function captureGps() {
   }
   msg.textContent = 'Mendapatkan lokasi berketepatan tinggi…';
   navigator.geolocation.getCurrentPosition((pos) => {
+    if (!current()) return;
     const { latitude, longitude, accuracy } = pos.coords;
     $('#inpLat').value = latitude.toFixed(6);
     $('#inpLng').value = longitude.toFixed(6);
@@ -210,7 +340,9 @@ function captureGps() {
     msg.innerHTML = accuracy > GPS_WARN_M
       ? `Ketepatan ±${Math.round(accuracy)} m (melebihi ${GPS_WARN_M} m). Cuba di kawasan terbuka atau sahkan alamat dengan teliti.`
       : `Lokasi direkod (±${Math.round(accuracy)} m). <a class="underline" target="_blank" rel="noopener noreferrer" href="${mapUrl(latitude, longitude)}">Semak di peta</a>`;
+    markDraft();
   }, (err) => {
+    if (!current()) return;
     msg.className = 'text-[11px] text-amber-900 font-bold';
     msg.textContent = err.code === 1 ? 'Akses lokasi ditolak. Benarkan lokasi untuk laman ini, atau isi koordinat secara manual.'
       : err.code === 3 ? 'Permintaan lokasi tamat masa. Cuba lagi.' : 'Lokasi tidak tersedia. Pastikan GPS dihidupkan.';
@@ -231,6 +363,7 @@ function showFormError(message) {
   const el = $('#formError');
   el.classList.toggle('hidden', !message);
   el.textContent = message || '';
+  if (message) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
 
 function buildPayload() {
@@ -239,7 +372,7 @@ function buildPayload() {
   const lat = $('#inpLat').value.trim();
   const lng = $('#inpLng').value.trim();
   const p = {
-    visit_id: uuid(),
+    visit_id: form.visitId,
     operation_id: S.opId,
     team: Number($('#inpTeam').value),
     status_code: status,
@@ -274,10 +407,18 @@ function buildPayload() {
 }
 
 function validate(p) {
+  if (!S.ref) return 'Senarai gejala, tanda amaran dan tindakan belum tersedia. Gunakan Cuba semula sebelum menyimpan lawatan.';
   if (opLocked()) return 'Operasi telah disahkan dan dikunci.';
   if (form.mode === 'existing' && !form.premiseId) return 'Pilih premis untuk lawatan semula.';
   if (form.mode === 'new' && !p.address) return 'Sila masukkan alamat / no. rumah.';
   if (!p.team) return 'Pilih pasukan.';
+  for (const name of ['inpOccupants', 'inpSymp', 'inpRef', 'inpSamp']) {
+    const value = Number(document.getElementById(name).value);
+    if (p.status_code === '1' && (!Number.isInteger(value) || value < 0 || value > 60)) return 'Bilangan mesti nombor bulat antara 0 hingga 60.';
+  }
+  if (p.status_code === '1' && p.symptomatic_count > p.occupants_screened) return 'Bilangan bergejala tidak boleh melebihi penghuni diperiksa.';
+  if ((p.symptoms.length || p.warning_signs.length) && !p.symptomatic_count) return 'Isi bilangan bergejala apabila gejala atau tanda amaran dipilih.';
+  if ((p.latitude !== undefined && !Number.isFinite(Number(p.latitude))) || (p.longitude !== undefined && !Number.isFinite(Number(p.longitude)))) return 'Koordinat mesti nombor yang sah.';
   if ((p.latitude && !p.longitude) || (!p.latitude && p.longitude)) return 'Latitud dan longitud mesti diisi bersama.';
   if (p.latitude && (Math.abs(Number(p.latitude)) > 90 || Math.abs(Number(p.longitude)) > 180)) return 'Julat koordinat tidak sah.';
   if (p.latitude && Math.abs(Number(p.latitude)) < 0.00001 && Math.abs(Number(p.longitude)) < 0.00001) return 'Koordinat 0,0 tidak sah.';
@@ -289,6 +430,7 @@ function validate(p) {
 }
 
 async function save(withQr) {
+  if (saving) return;
   showFormError(null);
   const p = buildPayload();
   const problem = validate(p);
@@ -297,11 +439,16 @@ async function save(withQr) {
     return;
   }
   const btns = [$('#btnSaveVisit'), $('#btnSaveVisitQr')];
+  await preserveDraft();
+  const owner = draftOwner, operation = draftOperation;
+  saving = true;
+  $('#visitFields').disabled = true;
   btns.forEach((b) => { b.disabled = true; });
   try {
     const res = await ctx.call('save_visit', { p }, {
-      queue: true, meta: { label: `${p.address || 'Lawatan semula'} (Kod ${p.status_code})` }
+      queue: true, meta: { label: `${p.address || 'Lawatan semula'} (Kod ${p.status_code})`, replaces: form.rejectedId }
     });
+    if (owner !== draftOwner || operation !== draftOperation) return;
     form.lastTeam = p.team;
     if (res.queued) {
       toast('Tiada talian: rekod disimpan dalam peranti dan akan dihantar automatik.', 'warn');
@@ -312,17 +459,30 @@ async function save(withQr) {
       if ((res.warnings || []).includes('STOCK_CARD_UNAVAILABLE')) toast('Kad stok tidak dapat dipautkan (telah digunakan atau tidak sah). Rekod lawatan tetap disimpan.', 'warn');
       if (withQr) await qr.issueForPremise(res.premise_id, { markDelivered: true });
     }
+    try {
+      clearTimeout(draftTimer);
+      await draftWrites;
+      await device.deleteDraft(draftOwner, draftOperation);
+      volatileDrafts.delete(`${owner}:${operation}`);
+      if (form.rejectedId && !res.queued) await outbox.discardFailed(form.rejectedId);
+    } catch (_) { toast('Rekod diterima. Pembersihan salinan peranti perlu dicuba semula.', 'warn'); }
     resetForm(false);
+    draftDirty = false;
+    draftStatus(res.queued ? 'Disimpan pada peranti, belum dihantar.' : 'Rekod diterima pelayan. Sedia untuk lawatan seterusnya.');
     ctx.refresh();
   } catch (e) {
     showFormError(e.message);
   } finally {
+    saving = false;
+    $('#visitFields').disabled = false;
     btns.forEach((b) => { b.disabled = false; });
   }
 }
 
 function resetForm(full) {
   form.newPremiseId = uuid();
+  form.visitId = uuid();
+  form.rejectedId = null;
   form.confirmNew = false;
   form.premiseId = null;
   form.symptoms.clear();
@@ -341,9 +501,16 @@ function resetForm(full) {
 }
 
 export function startRevisit(premiseId) {
+  if (saving) return;
+  const hasDraft = $('#inpAddress').value.trim() || form.premiseId || form.symptoms.size || form.warnings.size
+    || ['inpOccupants', 'inpSymp', 'inpRef', 'inpSamp'].some((id) => num(document.getElementById(id).value))
+    || ['inpHeadName', 'inpHeadPhone', 'inpPatientNote', 'inpRepName', 'inpRepPhone', 'inpLat', 'inpLng'].some((id) => document.getElementById(id).value.trim());
+  if (hasDraft && !window.confirm('Mulakan lawatan semula baharu dan gantikan draf semasa?')) return;
+  resetForm(true);
   ctx.switchTab('borang');
   setMode('existing');
   pickPremise(premiseId);
+  markDraft();
   $('#visitForm').scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -417,9 +584,39 @@ export function renderOutbox() {
   const box = $('#outboxList');
   if (!box) return;
   box.classList.toggle('hidden', !pend.length && !failed.length);
-  box.innerHTML = `${pend.map((it) => `<div class="text-xs text-amber-950">⏳ <strong>Belum dihantar:</strong> ${esc(it.meta?.label || it.fn)} · ${esc(fmtDateTime(it.created_at))}</div>`).join('')}
-    ${failed.map((it) => `<div class="text-xs text-rose-900 flex items-center justify-between gap-2">❌ <span><strong>Ditolak pelayan:</strong> ${esc(it.meta?.label || it.fn)} — ${esc(it.error)}</span>
-      <button type="button" data-discard="${esc(it.id)}" class="px-2 py-0.5 rounded bg-white border border-rose-300 font-bold">Buang</button></div>`).join('')}`;
+  box.innerHTML = `<h3>Rekod pada peranti ini</h3>${pend.map((it) => `<div class="queue-item"><strong>Belum dihantar</strong><p>${esc(it.meta?.label || it.fn)}</p><small>${esc(fmtDateTime(it.created_at))}</small></div>`).join('')}
+    ${failed.map((it) => `<div class="queue-item queue-failed"><strong>Ditolak pelayan</strong><p>${esc(it.meta?.label || it.fn)}</p><p>${esc(it.error)}</p>
+      <div class="queue-actions">${it.fn === 'save_visit' ? `<button type="button" data-correct="${esc(it.id)}">Semak dan baiki</button>` : ''}
+      <button type="button" data-retry="${esc(it.id)}">Cuba hantar semula</button><button type="button" data-discard="${esc(it.id)}">Buang</button></div></div>`).join('')}`;
+}
+
+async function correctFailed(id) {
+  const item = outbox.failedItems().find((r) => r.id === id);
+  if (!item?.args?.p) return;
+  if (!(await preserveDraft())) return;
+  if (draftDirty || $('#inpAddress').value || form.premiseId) {
+    if (!window.confirm('Buka rekod ditolak dalam borang ini? Draf semasa akan diganti.')) return;
+  }
+  const p = item.args.p;
+  if (p.operation_id !== S.opId) await ctx.reloadOperations(p.operation_id);
+  if (S.opId !== p.operation_id) return;
+  resetForm(true);
+  Object.assign(form, { visitId: p.visit_id, newPremiseId: p.premise_id, rejectedId: id,
+    confirmNew: p.confirm_new, symptoms: new Set(p.symptoms || []), warnings: new Set(p.warning_signs || []), locAt: p.location_captured_at });
+  setMode(p.address ? 'new' : 'existing');
+  setStatus(p.status_code);
+  if (!p.address) pickPremise(p.premise_id);
+  const values = { inpAddress: p.address || '', inpTeam: p.team, inpOccupants: p.occupants_screened,
+    inpSymp: p.symptomatic_count, inpRef: p.referred_count, inpSamp: p.sample_count,
+    inpAction: p.field_action, inpStock: p.stock_notice_id || '', inpLat: p.latitude ?? '', inpLng: p.longitude ?? '',
+    inpAcc: p.accuracy_m ?? '', inpLocSrc: p.location_source || '',
+    inpHeadName: p.contact?.head_name || '', inpHeadPhone: p.contact?.head_phone || '', inpPatientNote: p.contact?.patient_note || '',
+    inpRepName: p.contact?.head_name || '', inpRepPhone: p.contact?.head_phone || '' };
+  for (const [name, value] of Object.entries(values)) restoreValue(document.getElementById(name), value ?? '');
+  $('#chkBreeding').checked = Boolean(p.breeding); $('#chkAbate').checked = Boolean(p.abate); $('#chkPamphlet').checked = Boolean(p.pamphlet);
+  renderChips(); markDraft();
+  ctx.switchTab('borang');
+  showFormError(`Baiki rekod ditolak: ${item.error}. ID asal dikekalkan untuk mengelakkan pendua.`);
 }
 
 function renderVisits() {
@@ -461,6 +658,7 @@ function renderVisits() {
 function teamOptions(selected, withAll) {
   const n = teamCount();
   return (withAll ? '<option value="all">Semua pasukan</option>' : '')
+    + (!withAll && Number(selected) > n ? `<option value="${esc(selected)}" selected>Pasukan ${esc(selected)} - perlu semakan</option>` : '')
     + Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${String(selected) === String(i + 1) ? 'selected' : ''}>Pasukan ${i + 1}</option>`).join('');
 }
 
@@ -473,10 +671,12 @@ export function render() {
   const actions = S.ref?.field_actions || [];
   const curAction = $('#inpAction').value;
   $('#inpAction').innerHTML = actions.map((a) => `<option ${a === curAction ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  if (curAction) restoreValue($('#inpAction'), curAction);
   const stock = (S.notices || []).filter((n) => n.status === 'UNASSIGNED');
   const curStock = $('#inpStock').value;
   $('#inpStock').innerHTML = `<option value="">Tiada (${stock.length} kad stok tersedia)</option>`
     + stock.map((n) => `<option value="${esc(n.id)}" ${n.id === curStock ? 'selected' : ''}>${esc(n.code)}${n.team ? ` · P${esc(n.team)}` : ''}</option>`).join('');
+  if (curStock) restoreValue($('#inpStock'), curStock);
   if (!$('#symptomChips').children.length) renderChips();
   const locked = opLocked();
   $('#lockedNotice').classList.toggle('hidden', !locked);

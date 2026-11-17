@@ -1,5 +1,6 @@
 // Tab 1: real-time dashboard, alerts, charts, results table, reports.
 import { ctx, kpi, currentOp } from '../ctx.js';
+import { initOverview, renderOverview, openTask } from './overview.js';
 import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge } from '../util.js';
 
 const S = ctx.state;
@@ -7,10 +8,13 @@ let teamChart = null;
 let statusChart = null;
 
 export function init() {
+  initOverview();
   $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
   $('#btnExportCsv').addEventListener('click', exportCsv);
   $('#btnPrintReport').addEventListener('click', () => window.print());
   $('#alertsBox').addEventListener('click', async (e) => {
+    const open = e.target.closest('[data-open-alert]');
+    if (open) { openTask(open.dataset.openAlert); return; }
     const btn = e.target.closest('[data-ack]');
     if (!btn) return;
     btn.disabled = true;
@@ -43,7 +47,7 @@ const TONES = {
 function card(label, value, { unit = '', aside = '', sub = '', tone = 'slate' } = {}) {
   const c = TONES[tone] || TONES.slate;
   const right = aside || (unit ? `<span class="ml-auto text-right text-sm sm:text-base font-medium ${c.unit}">${esc(unit)}</span>` : '');
-  return `<div class="h-full flex flex-col bg-white rounded-2xl border ${c.box} shadow-sm overflow-hidden">
+  return `<div class="score-card tone-${tone} h-full flex flex-col bg-white rounded-2xl border ${c.box} shadow-sm overflow-hidden">
     <div class="min-h-12 px-4 py-2 flex items-center border-b ${c.head}">
       <p class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide leading-tight">${esc(label)}</p>
     </div>
@@ -68,33 +72,18 @@ export function render() {
   const t = k.totals || {};
   const q = k.qr || {};
   const tk = k.tasks || {};
-  $('#dashTitle').textContent = `Ringkasan Operasi · ${op.locality}`;
+  $('#dashTitle').textContent = `Gambaran operasi ACD`;
+  document.body.dataset.role = S.profile?.role || 'petugas';
 
   const alerts = S.dash?.alerts || [];
   const box = $('#alertsBox');
   box.classList.toggle('hidden', alerts.length === 0);
-  box.innerHTML = alerts.map((a) => `
-    <div class="p-3 rounded-2xl bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-lg">
-      <div class="text-xs"><strong class="uppercase tracking-wide">${a.kind === 'P1_QR' ? 'Respons QR — tanda amaran' : 'Tanda amaran dikesan petugas'}</strong><br>${esc(a.message)}
-      <span class="opacity-80">· ${esc(fmtDateTime(a.created_at))}</span></div>
-      <button type="button" data-ack="${esc(a.id)}" class="shrink-0 bg-white text-rose-700 font-extrabold text-xs px-3 py-1.5 rounded-lg">Akui</button>
-    </div>`).join('');
+  box.innerHTML = alerts.map((a) => `<article class="priority-alert"><div class="alert-heading"><img src="assets/design/d7d9d.svg" alt="" class="design-icon" /><strong>${a.kind === 'P1_QR' ? 'Tanda amaran / Respons QR' : 'Tanda amaran / Saringan petugas'}</strong></div><h3>${esc(S.premises.find((p) => p.id === a.premise_id)?.address || a.premise_code)}</h3><p>${esc(a.message)}</p><small>${esc(fmtDateTime(a.created_at))} / Belum diakui</small><div class="alert-actions"><button type="button" data-ack="${esc(a.id)}" class="button-primary">Akui</button><button type="button" data-open-alert="${esc(a.premise_id)}" class="button-secondary">Buka <img src="assets/design/83279.svg" alt="" class="design-icon" /></button></div></article>`).join('');
 
   $('#metricCards').innerHTML = [
-    card('Premis didaftar', t.premis_unik ?? 0, {
-      unit: 'premis', tone: 'teal',
-      sub: t.perlu_semakan ? `<span class="font-bold text-amber-700">${esc(t.perlu_semakan)} perlu semakan pendua</span>` : ''
-    }),
-    card('Lawatan fizikal', t.lawatan_fizikal ?? 0, {
-      aside: asideText(`${t.lawatan_semula || 0} lawatan semula`, 'font-medium text-slate-500'), tone: 'sky'
-    }),
-    card('Respons QR', q.premis_respons ?? 0, {
-      aside: asideText(`${q.respons || 0} borang dihantar`, 'font-medium text-slate-500'),
-      sub: `${esc(q.notis_aktif || 0)}\u00a0notis QR aktif`, tone: 'purple'
-    }),
-    card('Tugasan susulan', tk.aktif ?? 0, {
-      aside: asideText(`${(tk.segera || 0) + (tk.gejala || 0)} segera/gejala`, 'font-bold text-rose-600'), tone: 'rose'
-    })
+    card('Kes bergejala', t.bergejala ?? 0, { tone: 'rose', sub: `${esc(t.rujukan || 0)} dirujuk / ${esc(t.sampel || 0)} sampel` }),
+    card('Respons QR', q.premis_respons ?? 0, { tone: 'purple', sub: `${esc(q.respons || 0)} borang / ${esc(q.notis_aktif || 0)} notis aktif` }),
+    card('Tugasan terbuka', tk.aktif ?? 0, { tone: 'amber', sub: `${esc((tk.segera || 0) + (tk.gejala || 0))} segera atau gejala` })
   ].join('');
 
   const pct = t.liputan_pct ?? 0;
@@ -103,7 +92,8 @@ export function render() {
   $('#kpiBar').style.width = `${Math.min(100, pct)}%`;
   $('#kpiBar').className = `${pct >= 80 ? 'bg-emerald-400' : 'bg-amber-400'} h-full rounded-full transition-all duration-500`;
   const badge = $('#kpiTargetBadge');
-  badge.textContent = !t.lokaliti ? 'Sasaran ≥ 80%' : pct >= 80 ? 'Capai sasaran (≥80%)' : 'Sedang berjalan (<80%)';
+  const remaining = Math.max(0, Math.ceil((t.lokaliti || 0) * .8) - (t.dilawati || 0));
+  badge.textContent = !t.lokaliti ? 'Sasaran 80%' : remaining === 0 ? 'Sasaran 80% dicapai' : `Perlu ${remaining} lagi untuk 80%`;
   badge.className = `shrink-0 whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${pct >= 80 ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'}`;
   $('#kpiTeams').textContent = `${t.pasukan_aktif || 0}/${k.team_count} pasukan`;
 
@@ -132,6 +122,7 @@ export function render() {
     ['Risalah kesihatan diedar', t.risalah, 'bg-indigo-50/60 border-indigo-200 text-indigo-800']
   ].map(([l, v, c]) => `<div class="p-3 rounded-xl border flex items-center justify-between ${c}"><span class="text-xs font-bold">${l}</span><span class="text-xl font-extrabold">${v || 0}</span></div>`).join('');
 
+  renderOverview();
   renderCharts(k);
   renderTable(k);
   renderSymptomatic();

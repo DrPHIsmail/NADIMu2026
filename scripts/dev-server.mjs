@@ -11,7 +11,6 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
@@ -29,9 +28,11 @@ export const DEV_USERS = [
   { email: 'petugas2@local.test', password: 'Petugas-12345', role: 'petugas', name: 'Petugas Dua' }
 ];
 
-function psql(db, sqlOrFile, isFile = false) {
-  const a = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', PG.host, '-p', String(PG.port), '-U', PG.user, '-d', db];
-  execFileSync('psql', isFile ? [...a, '-f', sqlOrFile] : [...a, '-c', sqlOrFile], { stdio: ['ignore', 'ignore', 'inherit'] });
+async function applySqlFile(database, filename) {
+  const client = new pg.Client({ ...PG, database });
+  await client.connect();
+  try { await client.query(fs.readFileSync(filename, 'utf8')); }
+  finally { await client.end(); }
 }
 
 async function setupDatabase(reset) {
@@ -39,12 +40,12 @@ async function setupDatabase(reset) {
   await admin.connect();
   const exists = (await admin.query('select 1 from pg_database where datname = $1', [DB])).rowCount > 0;
   if (exists && reset) await admin.query(`drop database ${DB} with (force)`);
-  if (!exists || reset) await admin.query(`create database ${DB}`);
+  if (!exists || reset) await admin.query(`create database ${DB} encoding 'UTF8' template template0`);
   await admin.end();
   if (!exists || reset) {
-    psql(DB, path.join(ROOT, 'scripts/supabase-local-stubs.sql'), true);
+    await applySqlFile(DB, path.join(ROOT, 'scripts/supabase-local-stubs.sql'));
     for (const f of fs.readdirSync(path.join(ROOT, 'supabase/migrations')).sort()) {
-      psql(DB, path.join(ROOT, 'supabase/migrations', f), true);
+      await applySqlFile(DB, path.join(ROOT, 'supabase/migrations', f));
     }
     const c = new pg.Client({ ...PG, database: DB });
     await c.connect();

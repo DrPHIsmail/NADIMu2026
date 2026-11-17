@@ -149,7 +149,7 @@ function detect(rootSel) {
 
 // --------------------------------------------------------------------------
 const server = await start({ reset: true, port: PORT });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
 const report = [];
 const errors = [];
 
@@ -188,6 +188,7 @@ async function openUserMenu(page) {
   await page.waitForSelector('#userMenu:not(.hidden)');
 }
 const tab = async (page, name) => {
+  if (name === 'petugas' && await page.locator('.desktop-nav').isHidden()) await openUserMenu(page);
   await page.locator(`.tab-btn[data-tab="${name}"]:visible`).first().click();
   await page.waitForTimeout(400);
 };
@@ -247,6 +248,8 @@ for (const vp of VIEWPORTS) {
   await page.click('.premise-mode[data-mode="new"]');
 
   await modal(page, vp, 'modal-batch-print', () => page.click('#btnOpenBatch'), 'modal-batch');
+  await tab(page, 'premis');
+  await check(page, vp, 'premis', null, 'premis');
   await modal(page, vp, 'modal-notice-qr', () => page.locator('#visitTableBody [data-action="qr"]').first().click(), 'modal-qr');
 
   // Resident portal opened from a notice

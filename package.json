@@ -1,7 +1,7 @@
 {
   "name": "nadimu2026",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "NADI Muallim e-ACD Denggi on Supabase (static web app + Postgres API)",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o web/assets/app.css --minify",
@@ -9,9 +9,11 @@
     "test:load": "scripts/concurrency-test.sh",
     "dev": "node scripts/dev-server.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
-    "test:layout": "node tests/e2e/layout-audit.mjs"
+    "test:layout": "node tests/e2e/layout-audit.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs"
   },
   "devDependencies": {
+    "fake-indexeddb": "6.2.8",
     "pg": "8.13.1",
     "tailwindcss": "3.4.17"
   }
