@@ -26,22 +26,25 @@ let pollTimer = null;
 let loading = false;
 let pendingReload = false;
 let deferredInstall = null;
+let leavingSession = false;
 const initialisedViews = new Set();
 
 // ---------------------------------------------------------------------------
 // Calls and caching
 // ---------------------------------------------------------------------------
 async function call(fn, args = {}, { queue = false, meta = {} } = {}) {
+  const owner = S.session?.user?.id;
   try {
     return await rpc(fn, args);
   } catch (e) {
+    if (owner !== S.session?.user?.id) throw e;
     if (e.network && queue) {
-      outbox.enqueue(fn, args, meta);
+      await outbox.enqueue(fn, args, meta);
       updateSyncBadge();
       return { queued: true };
     }
     if (e.code === 'SESSION_EXPIRED') {
-      const { error } = await sb.auth.refreshSession();
+      const { error } = await sb.auth.refreshSession().catch((error) => ({ error }));
       if (!error) return rpc(fn, args);
       await logout(true);
     }
@@ -78,6 +81,7 @@ async function refresh() {
   }
   loading = true;
   const opId = S.opId;
+  const owner = S.session?.user?.id;
   try {
     const [dash, premises, tasks, visits, notices, roster] = await Promise.all([
       rpc('get_dashboard', { p_operation_id: opId }),
@@ -87,14 +91,16 @@ async function refresh() {
       rpc('list_notices', { p_operation_id: opId }),
       rpc('list_roster', { p_operation_id: opId })
     ]);
-    if (opId !== S.opId) return;   // operation switched while loading
-    Object.assign(S, { dash, premises, tasks, visits, notices, roster, lastLoadedAt: new Date().toISOString() });
+    if (opId !== S.opId || owner !== S.session?.user?.id) return;
+    Object.assign(S, { dash, premises, tasks, visits, notices, roster, loadError: null, lastLoadedAt: new Date().toISOString() });
     // Only non-personal data is cached for offline use.
     cacheSet(`op:${opId}:dash`, dash);
     cacheSet(`op:${opId}:premises`, premises);
     cacheSet(`op:${opId}:notices`, notices.filter((n) => n.status === 'UNASSIGNED'));
   } catch (e) {
-    if (!e.network) toast(e.message, 'error');
+    if (opId !== S.opId || owner !== S.session?.user?.id) return;
+    S.loadError = e.network ? 'Tiada talian. Data terakhir dipaparkan jika tersedia.' : e.message;
+    if (e.code === 'SESSION_EXPIRED') await logout(true);
   } finally {
     loading = false;
   }
@@ -120,6 +126,10 @@ function opsForMode() {
 }
 
 async function selectOperation(opId) {
+  if (S.opId && S.opId !== opId && !(await borang.preserveDraft())) {
+    renderHeader();
+    return;
+  }
   S.opId = opId || null;
   try { localStorage.setItem(`nadimu:op:${S.demo ? 'demo' : 'prod'}`, S.opId || ''); } catch (_) { /* ignore */ }
   const cachedDash = S.opId ? cacheGet(`op:${S.opId}:dash`) : null;
@@ -128,9 +138,10 @@ async function selectOperation(opId) {
     premises: S.opId ? (cacheGet(`op:${S.opId}:premises`) || []) : [],
     tasks: [], visits: [], roster: null,
     notices: S.opId ? (cacheGet(`op:${S.opId}:notices`) || []) : [],
-    lastLoadedAt: null
+    lastLoadedAt: null, loadError: null
   });
   subscribeRealtime();
+  await borang.activateDraft();
   renderAll();
   await refresh();
 }
@@ -189,7 +200,8 @@ function startTimers() {
 }
 
 async function flushOutbox() {
-  const { sent } = await outbox.flush(rpc);
+  if (!S.session) return;
+  const { sent } = await outbox.flush((fn, args) => call(fn, args));
   if (sent) {
     toast(`${sent} rekod luar talian telah dihantar.`);
     refresh();
@@ -203,14 +215,24 @@ function updateSyncBadge() {
   const badge = $('#syncBadge');
   if (!badge) return;
   const n = outbox.pending().length;
+  const rejected = outbox.failedItems().length;
+  const storageIssue = outbox.error();
   const offline = !navigator.onLine;
-  const show = offline || n > 0;
+  const show = true;
   badge.className = `${show ? 'inline-flex' : 'hidden'} items-center gap-1.5 whitespace-nowrap text-[11px] font-bold px-2 py-1 rounded-full border `
-    + (offline ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-900 border-amber-200');
+    + (rejected || storageIssue ? 'bg-rose-50 text-rose-800 border-rose-200' : offline || n ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-teal-50 text-teal-800 border-teal-200');
   if (!show) return;
-  $('#syncDot').className = `w-2 h-2 rounded-full ${offline ? 'bg-rose-500' : 'bg-amber-500'}`;
-  $('#syncText').textContent = n ? `${n} belum dihantar` : 'Luar talian';
-  badge.title = offline ? 'Tiada sambungan internet. Rekod disimpan dalam peranti dan dihantar automatik.' : 'Rekod sedang menunggu untuk dihantar.';
+  $('#syncDot').className = `w-2 h-2 rounded-full ${offline || rejected || storageIssue ? 'bg-rose-500' : n ? 'bg-amber-500' : 'bg-teal-500'}`;
+  $('#syncText').textContent = storageIssue ? 'Simpanan peranti perlu tindakan'
+    : rejected ? `${rejected} ditolak${n ? `, ${n} belum dihantar` : ''}`
+    : n ? `${n} belum dihantar` : offline ? 'Luar talian' : 'Talian aktif';
+  badge.title = storageIssue?.message || (rejected ? 'Buka rekod untuk semak dan baiki rekod ditolak.' : n ? 'Rekod disimpan pada peranti, menunggu penerimaan pelayan.' : offline ? 'Data terakhir dipaparkan. Rekod baharu memerlukan simpanan peranti.' : 'Tiada rekod menunggu pada akaun peranti ini.');
+  const health = $('#dataHealth');
+  if (health) {
+    const message = storageIssue?.message || S.referenceError || S.loadError;
+    health.classList.toggle('hidden', !message);
+    $('#dataHealthText').textContent = message || '';
+  }
 }
 
 function initials(name) {
@@ -299,10 +321,11 @@ function renderAll() {
 
 function switchTab(tab) {
   S.tab = tab;
+  document.body.dataset.tab = tab;
   try { localStorage.setItem('nadimu:tab', tab); } catch (_) { /* ignore */ }
   $$('.tab-btn').forEach((b) => {
     const active = b.dataset.tab === tab;
-    b.classList.toggle('bg-teal-700', active && b.closest('nav.md\\:hidden') === null);
+    b.classList.toggle('active-tab', active);
     b.classList.toggle('text-white', active && b.closest('nav.md\\:hidden') === null);
     b.classList.toggle('text-teal-700', active && b.closest('nav.md\\:hidden') !== null);
     b.setAttribute('aria-current', active ? 'page' : 'false');
@@ -346,13 +369,8 @@ async function startApp(session) {
     return;
   }
   S.profile = profile;
-  outbox.initOutbox(uid);
-  try {
-    S.ref = await rpc('get_reference');
-    cacheSet('ref', S.ref);
-  } catch (_) {
-    S.ref = cacheGet('ref');
-  }
+  await outbox.initOutbox(uid);
+  await loadReference();
   $('#loginView').classList.add('hidden');
   $('#appView').classList.remove('hidden');
   try { S.tab = localStorage.getItem('nadimu:tab') || 'dashboard'; } catch (_) { S.tab = 'dashboard'; }
@@ -370,22 +388,33 @@ async function startApp(session) {
   if (outbox.pending().length) flushOutbox();
 }
 
-async function logout(expired = false) {
+async function loadReference() {
+  try {
+    S.ref = await rpc('get_reference');
+    cacheSet('ref', S.ref);
+  } catch (_) { S.ref = cacheGet('ref'); }
+  if (!S.ref?.symptoms?.length || !S.ref?.warning_signs?.length || !S.ref?.field_actions?.length) S.ref = null;
+  S.referenceError = S.ref ? null : 'Senarai gejala, tanda amaran dan tindakan belum tersedia. Cuba semula sebelum menyimpan lawatan.';
+}
+
+async function logout(expired = false, revoke = true) {
+  if (leavingSession) return;
   const uid = S.session?.user?.id;
-  if (!expired && outbox.pending().length) {
-    const ok = window.confirm(`${outbox.pending().length} rekod belum dihantar ke pelayan dan akan hilang jika anda log keluar. Teruskan?`);
-    if (!ok) return;
-  }
+  if (!expired && !(await borang.preserveDraft())) return;
+  leavingSession = true;
+  if (expired) await borang.preserveDraft();
   if (channel) sb.removeChannel(channel);
   channel = null;
   clearInterval(pollTimer);
   if (uid) {
-    outbox.clearAll();
+    outbox.detachOutbox();
     clearUserCache(uid);
   }
-  await sb.auth.signOut().catch(() => {});
-  Object.assign(S, { session: null, profile: null, ops: [], opId: null, dash: null, premises: [], visits: [], tasks: [], notices: [], roster: null });
-  showLogin(expired ? 'Sesi telah tamat. Sila log masuk semula.' : '');
+  borang.detachDraft();
+  if (revoke) await sb.auth.signOut().catch(() => {});
+  Object.assign(S, { session: null, profile: null, ref: null, referenceError: null, loadError: null, ops: [], opId: null, dash: null, premises: [], visits: [], tasks: [], notices: [], roster: null });
+  showLogin(expired ? 'Sesi telah tamat. Rekod peranti dikekalkan. Log masuk semula dengan akaun yang sama.' : 'Rekod peranti dikekalkan untuk akaun ini.');
+  leavingSession = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -437,7 +466,18 @@ function bindShell() {
   $('#btnRefresh').addEventListener('click', async () => {
     await loadOperations();
     await refresh();
-    toast('Data dikemas kini.');
+    if (!S.loadError) toast('Data dikemas kini.');
+  });
+  $('#syncBadge').addEventListener('click', () => {
+    switchTab('borang');
+    $('#outboxList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('#btnRetryData')?.addEventListener('click', async () => {
+    if (!S.session) return;
+    await loadReference();
+    await outbox.initOutbox(S.session.user.id);
+    await flushOutbox();
+    await refresh();
   });
   $('#btnGoRecord').addEventListener('click', () => switchTab('borang'));
   $('#btnGoSusulan').addEventListener('click', () => switchTab('susulan'));
@@ -520,6 +560,7 @@ async function seedDemo() {
 
 Object.assign(ctx, {
   call,
+  flushOutbox,
   refresh,
   render: renderAll,
   switchTab,
@@ -551,8 +592,7 @@ async function boot() {
   }
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' && S.session) {
-      S.session = null;
-      showLogin();
+      setTimeout(() => logout(true, false), 0);
     } else if (event === 'TOKEN_REFRESHED' && session) {
       S.session = session;
     }

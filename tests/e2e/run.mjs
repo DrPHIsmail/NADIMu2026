@@ -18,14 +18,14 @@ const OUT = process.env.E2E_OUT || path.resolve('test-results');
 fs.mkdirSync(OUT, { recursive: true });
 
 const server = await start({ reset: true, port: PORT });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
 const consoleErrors = [];
 let currentStep = '';
 
 function track(page, who) {
   page.on('console', (m) => {
     // 400s are API validation refusals that the test provokes on purpose and the UI shows.
-    if (m.type() === 'error' && !/websocket|realtime|ERR_CONNECTION|404 \(Not Found\)|status of 400/i.test(m.text())) consoleErrors.push(`${who}: ${m.text()}`);
+    if (m.type() === 'error' && !/websocket|realtime|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|404 \(Not Found\)|status of 40[01]/i.test(m.text())) consoleErrors.push(`${who}: ${m.text()}`);
   });
   page.on('pageerror', (e) => consoleErrors.push(`${who}: PAGEERROR ${e.message}`));
   page.on('dialog', (d) => d.accept());
@@ -98,7 +98,9 @@ try {
     await field.click('#btnSaveVisit');
     const t = await toastText(field);
     if (!/PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
+    await tab(field, 'premis');
     await field.waitForSelector('#visitTableBody >> text=No 5 Jalan Ujian');
+    await tab(field, 'borang');
   });
 
   await step('supervisor dashboard updates by itself (no click)', async () => {
@@ -172,20 +174,157 @@ try {
     await field.fill('#inpAddress', 'No 9 Jalan Ujian');
     await field.click('.status-btn[data-status="2"]');
     await field.click('#btnSaveVisit');
+    await field.waitForFunction(() => document.querySelector('#toastText')?.textContent.includes('Tiada talian'));
     const t = await toastText(field);
     if (!/Tiada talian/.test(t)) throw new Error(`unexpected toast: ${t}`);
     await field.waitForSelector('#outboxList:not(.hidden) >> text=No 9 Jalan Ujian');
     if (!/belum dihantar/.test(await field.textContent('#syncText'))) throw new Error('pending count not shown');
     await fieldCtx.setOffline(false);
     await field.waitForSelector('#outboxList', { state: 'hidden', timeout: 30000 });
+    await tab(field, 'premis');
     await field.waitForSelector('#visitTableBody >> text=No 9 Jalan Ujian');
+    await tab(field, 'borang');
   });
 
   await step('dashboard totals are computed from records', async () => {
     await admin.click('#btnRefresh');
     await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 3 premis)'));
     const cards = (await admin.textContent('#metricCards')).replace(/\s+/g, ' ');
-    if (!/Premis didaftar 3 premis/.test(cards) || !/Lawatan fizikal 4 /.test(cards)) throw new Error(`metric cards: ${cards}`);
+    if (!/Kes bergejala/.test(cards) || !/Respons QR/.test(cards)) throw new Error(`metric cards: ${cards}`);
+    await tab(admin, 'premis');
+    if (!/4 daripada 4 rekod lawatan.*3 premis unik/.test(await admin.textContent('#visitListSubtitle'))) throw new Error('visit totals do not match');
+    await tab(admin, 'dashboard');
+  });
+
+  await step('complete draft survives reload and account changes', async () => {
+    await field.click('.status-btn[data-status="1"]');
+    await field.fill('#inpAddress', 'No 21 Draft Ujian');
+    await field.fill('#inpOccupants', '5');
+    await field.click('#symptomChips [data-code="Demam panas mengejut"]');
+    await field.fill('#inpRef', '1');
+    await field.fill('#inpSamp', '1');
+    await field.fill('#inpHeadName', 'Wakil Ujian');
+    await field.fill('#inpHeadPhone', '0100000021');
+    await field.fill('#inpPatientNote', 'Synthetic draft recovery test');
+    await field.fill('#inpLat', '3.7001');
+    await field.fill('#inpLng', '101.5101');
+    await field.check('#chkBreeding');
+    await field.waitForFunction(() => document.querySelector('#draftStatus').textContent.includes('Draf disimpan'));
+    await field.reload();
+    await field.waitForSelector('#appView:not(.hidden)');
+    await field.waitForFunction(() => document.querySelector('#inpAddress').value === 'No 21 Draft Ujian');
+    for (const [id, expected] of Object.entries({ inpOccupants:'5', inpSymp:'1', inpRef:'1', inpSamp:'1', inpHeadName:'Wakil Ujian', inpHeadPhone:'0100000021', inpPatientNote:'Synthetic draft recovery test', inpLat:'3.7001', inpLng:'101.5101' })) {
+      if (await field.inputValue('#' + id) !== expected) throw new Error('Draft field lost: ' + id);
+    }
+    if (!await field.isChecked('#chkBreeding') || await field.getAttribute('#symptomChips [data-code="Demam panas mengejut"]', 'aria-pressed') !== 'true') throw new Error('Draft choices lost');
+    await field.click('#btnUserMenu'); await field.click('#btnLogout');
+    await field.waitForSelector('#loginView:not(.hidden)');
+    await login(field, 'petugas2@local.test'); await tab(field, 'borang');
+    if (await field.inputValue('#inpAddress')) throw new Error('Another account can see the draft');
+    await field.click('#btnUserMenu'); await field.click('#btnLogout');
+    await field.waitForSelector('#loginView:not(.hidden)');
+    await login(field, 'petugas1@local.test'); await tab(field, 'borang');
+    await field.waitForFunction(() => document.querySelector('#inpAddress').value === 'No 21 Draft Ujian');
+    await field.click('#btnResetForm');
+    await field.waitForFunction(() => document.querySelector('#inpAddress').value === '');
+  });
+
+  await step('device write failure keeps the form and never reports saved', async () => {
+    await fieldCtx.setOffline(true);
+    await field.fill('#inpAddress', 'No 23 Storage Ujian');
+    await field.click('.status-btn[data-status="2"]');
+    await field.fill('#inpRepName', 'Wakil Storan');
+    await field.fill('#inpRepPhone', '0100000023');
+    await field.evaluate(() => {
+      window.originalDevicePut = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === 'records') throw new DOMException('Synthetic quota fault', 'QuotaExceededError');
+        return window.originalDevicePut.apply(this, args);
+      };
+    });
+    await field.click('#btnSaveVisit');
+    await field.waitForSelector('#formError:not(.hidden)');
+    if (!/Simpanan peranti gagal/.test(await field.textContent('#formError'))) throw new Error('Storage error missing');
+    if (await field.inputValue('#inpAddress') !== 'No 23 Storage Ujian') throw new Error('Unsaved address cleared');
+    if (await field.isVisible('#outboxList')) throw new Error('Failed write shown as queued');
+    await field.evaluate(() => { IDBObjectStore.prototype.put = window.originalDevicePut; });
+    await field.click('#btnSaveVisit');
+    await field.waitForSelector('#outboxList >> text=No 23 Storage Ujian');
+    await field.waitForFunction(() => document.querySelector('#inpAddress').value === '');
+    await field.click('#btnUserMenu'); await field.click('#btnLogout');
+    await field.waitForSelector('#loginView:not(.hidden)');
+    await fieldCtx.setOffline(false);
+    await login(field, 'petugas2@local.test'); await tab(field, 'borang');
+    if (await field.isVisible('#outboxList')) throw new Error('Another account can see the queue');
+    await field.click('#btnUserMenu'); await field.click('#btnLogout');
+    await field.waitForSelector('#loginView:not(.hidden)');
+    await login(field, 'petugas1@local.test');
+    await field.waitForSelector('#outboxList', {state:'hidden'});
+    await tab(field, 'premis');
+    await field.waitForSelector('#visitTableBody >> text=No 23 Storage Ujian');
+    await tab(field, 'borang');
+  });
+
+  await step('rejected offline record can be corrected with its original ID', async () => {
+    await fieldCtx.setOffline(true);
+    await field.fill('#inpAddress', 'No 25 Reject Ujian');
+    await field.click('.status-btn[data-status="2"]');
+    await field.fill('#inpRepName', 'Wakil Ditolak');
+    await field.click('#btnSaveVisit');
+    await field.waitForSelector('#outboxList >> text=No 25 Reject Ujian');
+    let originalId;
+    await field.route('**/rest/v1/rpc/save_visit', async (route) => {
+      originalId = route.request().postDataJSON().p.visit_id;
+      await route.fulfill({status:400, contentType:'application/json', body:JSON.stringify({code:'P0001',message:'SYNTHETIC_REJECTION',hint:'Semak alamat ujian'})});
+    });
+    await fieldCtx.setOffline(false);
+    await field.waitForSelector('#outboxList [data-correct]');
+    await field.unroute('**/rest/v1/rpc/save_visit');
+    await field.click('#outboxList [data-correct]');
+    if (await field.inputValue('#inpRepName') !== 'Wakil Ditolak') throw new Error('Rejected contact lost');
+    await field.fill('#inpAddress', 'No 25 Corrected Ujian');
+    const sent = field.waitForRequest('**/rest/v1/rpc/save_visit');
+    await field.click('#btnSaveVisit');
+    if ((await sent).postDataJSON().p.visit_id !== originalId) throw new Error('Correction changed idempotency ID');
+    await field.waitForSelector('#outboxList', {state:'hidden'});
+    await tab(field, 'premis');
+    await field.waitForSelector('#visitTableBody >> text=No 25 Corrected Ujian');
+    await tab(field, 'borang');
+  });
+
+  await step('expired session preserves a draft before requesting login', async () => {
+    await field.fill('#inpAddress', 'No 27 Expiry Ujian');
+    await field.click('.status-btn[data-status="2"]');
+    await field.fill('#inpRepName', 'Wakil Sesi');
+    await field.waitForFunction(() => document.querySelector('#draftStatus').textContent.includes('Draf disimpan'));
+    await field.route('**/rest/v1/rpc/save_visit', (route) => route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'PGRST301',message:'JWT expired'})}));
+    await field.route('**/auth/v1/token?grant_type=refresh_token', (route) => route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({code:'refresh_token_not_found',message:'Synthetic expired refresh token'})}));
+    await field.click('#btnSaveVisit');
+    await field.waitForSelector('#loginView:not(.hidden)');
+    await field.unroute('**/rest/v1/rpc/save_visit');
+    await field.unroute('**/auth/v1/token?grant_type=refresh_token');
+    await login(field, 'petugas1@local.test'); await tab(field, 'borang');
+    await field.waitForFunction(() => document.querySelector('#inpAddress').value === 'No 27 Expiry Ujian');
+    if (await field.inputValue('#inpRepName') !== 'Wakil Sesi') throw new Error('Expired session lost contact');
+    await field.click('#btnResetForm');
+  });
+
+  await step('missing reference lists block saving and offer recovery', async () => {
+    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await context.newPage(); track(page, 'reference-recovery');
+    await page.route('**/rest/v1/rpc/get_reference', (route) => route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({code:'REFERENCE_UNAVAILABLE',message:'Synthetic unavailable reference'})}));
+    await login(page, 'petugas2@local.test'); await tab(page, 'borang');
+    await page.waitForSelector('#dataHealth:not(.hidden)');
+    await page.fill('#inpAddress', 'No 29 Reference Ujian');
+    await page.click('#btnSaveVisit');
+    await page.waitForSelector('#formError:not(.hidden)');
+    if (!/Senarai gejala/.test(await page.textContent('#formError'))) throw new Error('Missing reference did not block save');
+    await page.unroute('**/rest/v1/rpc/get_reference');
+    await page.click('#btnRetryData');
+    await page.waitForSelector('#symptomChips [data-code]');
+    await page.waitForSelector('#dataHealth', {state:'hidden'});
+    if (await page.inputValue('#inpAddress') !== 'No 29 Reference Ujian') throw new Error('Retry cleared the draft');
+    await context.close();
   });
 
   await step('Bahagian D verification locks field entry', async () => {
@@ -197,6 +336,7 @@ try {
     await field.waitForSelector('#appView:not(.hidden)');
     await tab(field, 'borang');
     await field.waitForSelector('#lockedNotice:not(.hidden)');
+    if (await field.isVisible('#visitForm')) throw new Error('locked visit form is still visible');
   });
 
   await step('an invalid QR token is refused politely', async () => {
