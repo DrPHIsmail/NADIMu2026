@@ -178,13 +178,21 @@ async function handleRpc(req, res, fn) {
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+  '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+
+// Visual theme: the one in web/config.js, or DEV_THEME=lapangan (etc.) to try another.
+function devTheme() {
+  if (process.env.DEV_THEME) return process.env.DEV_THEME;
+  const m = fs.readFileSync(path.join(WEB, 'config.js'), 'utf8').match(/theme:\s*(['"])([^'"]+)\1/);
+  return m ? m[2] : 'asal';
+}
 
 function serveStatic(req, res, url) {
   if (url.pathname === '/config.js') {
     const origin = `http://${req.headers.host}`;
     res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' });
-    return res.end(`window.NADIMU_CONFIG = { supabaseUrl: ${JSON.stringify(origin)}, supabaseKey: 'local-dev-anon-key', portalBaseUrl: null, appVersion: 'dev' };`);
+    return res.end(`window.NADIMU_CONFIG = { supabaseUrl: ${JSON.stringify(origin)}, supabaseKey: 'local-dev-anon-key', portalBaseUrl: null, theme: ${JSON.stringify(devTheme())}, appVersion: 'dev' };`);
   }
   const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
   const file = path.normalize(path.join(WEB, rel));

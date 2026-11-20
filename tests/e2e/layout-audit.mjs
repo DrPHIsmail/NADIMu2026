@@ -28,6 +28,8 @@ const PORT = Number(process.env.LAYOUT_PORT || 8798);
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = process.env.E2E_OUT || path.resolve('test-results');
 const SHOTS = process.env.LAYOUT_SHOTS === '1';
+// Every visual theme is audited (web/config.js `theme`), so switching theme is safe.
+const THEMES = (process.env.LAYOUT_THEMES || 'asal,rujukan,lapangan').split(',');
 const VIEWPORTS = (process.env.LAYOUT_VIEWPORTS || '360x740,375x667,390x844,768x1024,1280x900')
   .split(',').map((s) => { const [w, h] = s.split('x').map(Number); return { w, h }; });
 fs.mkdirSync(OUT, { recursive: true });
@@ -171,14 +173,32 @@ const server = await start({ reset: true, port: PORT });
 const browser = await chromium.launch();
 const report = [];
 const errors = [];
+let theme = THEMES[0];
+
+// Serve config.js with the theme under test. Service workers are blocked in the
+// audit contexts so this substitution is never bypassed.
+async function useTheme(context, name) {
+  await context.route('**/config.js', async (route) => {
+    const res = await route.fetch();
+    const text = await res.text();
+    const body = /theme:\s*['"]/.test(text)
+      ? text.replace(/theme:\s*(['"])[^'"]*\1/, `theme: '${name}'`)
+      : text.replace(/\};\s*$/, `, theme: '${name}' };`);
+    if (!body.includes(`theme: '${name}'`)) throw new Error(`could not set theme ${name} in config.js`);
+    await route.fulfill({ response: res, body });
+  });
+}
 
 async function check(page, vp, state, rootSel, shotName) {
+  await page.evaluate(() => document.fonts && document.fonts.ready);
+  const shown = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  if (shown !== theme) errors.push(`${theme} ${vp.w}x${vp.h} ${state}: page shows theme "${shown}", expected "${theme}"`);
   if (!rootSel) await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(250);
   const issues = await page.evaluate(detect, rootSel || null);
-  for (const i of issues) report.push({ vp: `${vp.w}x${vp.h}`, state, ...i });
+  for (const i of issues) report.push({ vp: `${vp.w}x${vp.h}`, state: `${theme}/${state}`, ...i });
   if (SHOTS && shotName) {
-    await page.screenshot({ path: path.join(OUT, `${vp.w}-${shotName}.png`), fullPage: !rootSel });
+    await page.screenshot({ path: path.join(OUT, `${theme}-${vp.w}-${shotName}.png`), fullPage: !rootSel });
   }
 }
 
@@ -220,23 +240,26 @@ async function modal(page, vp, state, opener, shot) {
     await page.waitForSelector('[role="dialog"]', { timeout: 5000 });
     await check(page, vp, state, '[role="dialog"]', shot);
   } catch (e) {
-    errors.push(`${vp.w}x${vp.h} ${state}: ${e.message.split('\n')[0]}`);
+    errors.push(`${theme} ${vp.w}x${vp.h} ${state}: ${e.message.split('\n')[0]}`);
   }
   await closeModal(page);
 }
 
-for (const vp of VIEWPORTS) {
+for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })))) {
+  theme = vp.theme;
   const phone = vp.w < 768;
   // Login screen
-  const anonCtx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone });
+  const anonCtx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
+  await useTheme(anonCtx, theme);
   const anon = await anonCtx.newPage();
   await anon.goto(`${BASE}/`);
   await check(anon, vp, 'login', null, 'login');
   await anonCtx.close();
 
-  const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone, storageState });
+  const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone, storageState, serviceWorkers: 'block' });
+  await useTheme(ctx, theme);
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(`${vp.w}: PAGEERROR ${e.message}`));
+  page.on('pageerror', (e) => errors.push(`${theme} ${vp.w}: PAGEERROR ${e.message}`));
   page.on('dialog', (d) => d.accept());
   await page.goto(`${BASE}/`);
   await page.waitForSelector('#appView:not(.hidden)');
@@ -253,7 +276,7 @@ for (const vp of VIEWPORTS) {
     await check(page, vp, 'user-menu', '#userMenu', 'user-menu');
     await page.keyboard.press('Escape');
     await page.mouse.click(5, vp.h - 120);
-  } catch (e) { errors.push(`${vp.w} user-menu: ${e.message.split('\n')[0]}`); }
+  } catch (e) { errors.push(`${theme} ${vp.w} user-menu: ${e.message.split('\n')[0]}`); }
 
   // Borang: new premise, Kod 1 (household section visible), then existing-premise picker
   await tab(page, 'borang');
@@ -282,7 +305,7 @@ for (const vp of VIEWPORTS) {
     await portal.waitForSelector('#residentForm:not(.hidden)');
     await check(portal, vp, 'portal', null, 'portal');
     await portal.close();
-  } catch (e) { errors.push(`${vp.w} portal: ${e.message.split('\n')[0]}`); }
+  } catch (e) { errors.push(`${theme} ${vp.w} portal: ${e.message.split('\n')[0]}`); }
   await closeModal(page);
 
   // Susulan
@@ -318,7 +341,7 @@ for (const r of report) {
 }
 const rows = [...byKey.values()].sort((a, b) => a.type.localeCompare(b.type) || a.state.localeCompare(b.state));
 fs.writeFileSync(path.join(OUT, 'layout-report.json'), JSON.stringify(rows, null, 1));
-console.log(`Layout audit: ${rows.length} distinct defects (${report.length} occurrences) across ${VIEWPORTS.length} viewports`);
+console.log(`Layout audit: ${rows.length} distinct defects (${report.length} occurrences) across ${VIEWPORTS.length} viewports x ${THEMES.length} themes (${THEMES.join(', ')})`);
 for (const r of rows) {
   console.log(`- [${r.type}] ${r.state}: ${r.el || ''}${r.other ? ' ⟂ ' + r.other : ''} (${r.detail}) @ ${[...new Set(r.vps)].join(', ')}`);
 }

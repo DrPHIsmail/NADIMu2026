@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "NADI Muallim e-ACD Denggi on Supabase (static web app + Postgres API)",
   "scripts": {
-    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o web/assets/app.css --minify",
+    "build:css": "node scripts/build-themes.mjs && tailwindcss -c tailwind.config.js -i src/tailwind.css -o web/assets/app.css --minify",
     "test:sql": "scripts/db-test.sh",
     "test:load": "scripts/concurrency-test.sh",
     "dev": "node scripts/dev-server.mjs",

@@ -48,13 +48,13 @@ const TONES = {
 function card(label, value, { unit = '', aside = '', sub = '', tone = 'slate' } = {}) {
   const c = TONES[tone] || TONES.slate;
   const right = aside || (unit ? `<span class="ml-auto text-right text-sm sm:text-base font-medium ${c.unit}">${esc(unit)}</span>` : '');
-  return `<div class="h-full flex flex-col bg-white rounded-2xl border ${c.box} shadow-sm overflow-hidden">
-    <div class="min-h-12 px-4 py-2 flex items-center border-b ${c.head}">
+  return `<div class="score-card h-full flex flex-col bg-white rounded-2xl border ${c.box} shadow-sm overflow-hidden" data-tone="${esc(tone)}">
+    <div class="score-head min-h-12 px-4 py-2 flex items-center border-b ${c.head}">
       <p class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide leading-tight">${esc(label)}</p>
     </div>
     <div class="flex-1 px-4 pt-3 pb-4">
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span class="text-4xl lg:text-5xl font-extrabold tracking-tight leading-none ${c.num}">${esc(value)}</span>
+        <span class="score-num text-4xl lg:text-5xl font-extrabold tracking-tight leading-none ${c.num}">${esc(value)}</span>
         ${right}
       </div>
       ${sub ? `<p class="mt-2.5 text-xs sm:text-sm leading-snug ${c.sub}">${sub}</p>` : ''}
@@ -79,7 +79,7 @@ export function render() {
   const box = $('#alertsBox');
   box.classList.toggle('hidden', alerts.length === 0);
   box.innerHTML = alerts.map((a) => `
-    <div class="p-3 rounded-2xl bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-lg">
+    <div class="alert-card p-3 rounded-2xl bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-lg">
       <div class="text-xs"><strong class="uppercase tracking-wide">${a.kind === 'P1_QR' ? 'Respons QR — tanda amaran' : 'Tanda amaran dikesan petugas'}</strong><br>${esc(a.message)}
       <span class="opacity-80">· ${esc(fmtDateTime(a.created_at))}</span></div>
       <button type="button" data-ack="${esc(a.id)}" class="shrink-0 bg-white text-rose-700 font-extrabold text-xs px-3 py-1.5 rounded-lg">Akui</button>
@@ -142,16 +142,22 @@ export function render() {
   renderSymptomatic();
 }
 
+// Chart colours and font come from the active theme (src/themes.generated.css).
+const themeVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
 function renderCharts(k) {
   if (typeof window.Chart === 'undefined') return;
+  window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  window.Chart.defaults.color = themeVar('--chart-text', '#666666');
+  window.Chart.defaults.borderColor = themeVar('--chart-grid', 'rgba(0, 0, 0, 0.1)');
   const teams = k.teams || [];
   const labels = teams.map((x) => `Pasukan ${x.team}`);
   const data = {
     labels,
     datasets: [
-      { label: 'Dalam lokaliti', data: teams.map((x) => x.lokaliti), backgroundColor: '#94a3b8' },
-      { label: 'Dilawati', data: teams.map((x) => x.dilawati), backgroundColor: '#0f766e' },
-      { label: 'Tidak dilawati', data: teams.map((x) => x.tidak_dilawati), backgroundColor: '#f59e0b' }
+      { label: 'Dalam lokaliti', data: teams.map((x) => x.lokaliti), backgroundColor: themeVar('--chart-lokaliti', '#94a3b8') },
+      { label: 'Dilawati', data: teams.map((x) => x.dilawati), backgroundColor: themeVar('--chart-dilawati', '#0f766e') },
+      { label: 'Tidak dilawati', data: teams.map((x) => x.tidak_dilawati), backgroundColor: themeVar('--chart-tidak', '#f59e0b') }
     ]
   };
   if (teamChart) {
@@ -167,7 +173,8 @@ function renderCharts(k) {
   const sdata = {
     labels: ['Dilawati', 'Berkunci', 'Kosong', 'Enggan', 'Belum', 'Lot kosong'],
     datasets: [{ data: [t.dilawati, t.berkunci, t.kosong, t.enggan, t.belum, t.lot_kosong].map((v) => v || 0),
-      backgroundColor: ['#10b981', '#f59e0b', '#94a3b8', '#e11d48', '#cbd5e1', '#78716c'] }]
+      backgroundColor: [['--chart-s-dilawati', '#10b981'], ['--chart-s-berkunci', '#f59e0b'], ['--chart-s-kosong', '#94a3b8'],
+        ['--chart-s-enggan', '#e11d48'], ['--chart-s-belum', '#cbd5e1'], ['--chart-s-lot', '#78716c']].map(([v, f]) => themeVar(v, f)) }]
   };
   if (statusChart) {
     statusChart.data = sdata;

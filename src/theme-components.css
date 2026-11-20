@@ -1,0 +1,113 @@
+/* Per-theme styling of components, on top of the colour/font/radius variables
+   from src/themes.generated.css. Every rule starts with a theme name, so the
+   original look ("asal") is untouched. The theme is set in web/config.js. */
+
+/* ---- fonts: a browser downloads only the files the active theme uses ---- */
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url('fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Mono'; src: url('fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+
+/* =========================================================================
+   Shared by both new themes (rujukan, lapangan)
+   ========================================================================= */
+
+/* No ALL-CAPS micro labels. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .uppercase { text-transform: none; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) :is(.tracking-wide, .tracking-wider, .tracking-widest) { letter-spacing: 0; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .rtable td[data-label]::before { text-transform: none; letter-spacing: 0; }
+
+/* Navigation: drawn icons instead of emoji; no "1." numbers on the tabs. */
+.nav-icon { display: none; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .nav-icon { display: block; width: 1.375rem; height: 1.375rem; fill: currentColor; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) :is(.nav-emoji, .tab-num) { display: none; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) nav[aria-label='Navigasi mudah alih'] .tab-btn[aria-current='page'] {
+  color: rgb(var(--c-slate-950)); box-shadow: inset 0 3px 0 rgb(var(--c-slate-950));
+}
+
+/* Faint grey text (slate-400) is too light outdoors: use slate-500 (≥ 4.5:1). */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .text-slate-400 { color: rgb(var(--c-slate-500)); }
+
+/* Kod 2 key when selected: dark text on the yellow/orange key. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .status-btn.bg-amber-500 { color: rgb(var(--c-slate-950)); }
+
+/* Login: light page, white card, ink button. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView.nadi-hero { background: rgb(var(--c-slate-100)); background-image: none; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1,
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1 > span { color: rgb(var(--c-slate-950)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1 + p { color: rgb(var(--c-slate-600)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView img { filter: none; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm {
+  background: #fff; border-color: rgb(var(--c-slate-200)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--sh-lg);
+}
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm label { color: rgb(var(--c-slate-700)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm input { background: #fff; border-color: rgb(var(--c-slate-300)); color: rgb(var(--c-slate-950)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm input::placeholder { color: rgb(var(--c-slate-500)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm p { color: rgb(var(--c-slate-600)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginButton { background: rgb(var(--c-slate-950)); color: #fff; letter-spacing: 0; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) #loginButton:hover { background: rgb(var(--c-slate-800)); }
+
+/* Dashboard score cards: no tinted title band; the number in ink. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .score-card { border-color: rgb(var(--c-slate-200)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .score-head { background: transparent; border-color: transparent; color: rgb(var(--c-slate-700)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .score-head p { font-size: 0.875rem; font-weight: 700; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .score-num { color: rgb(var(--c-slate-950)); }
+
+/* Coverage card: white card with dark text instead of the dark gradient. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .kpi-hero {
+  background: #fff; background-image: none; color: rgb(var(--c-slate-950)); border: 1px solid rgb(var(--c-slate-200)); box-shadow: var(--sh-sm);
+}
+:is([data-theme='rujukan'], [data-theme='lapangan']) .kpi-hero :is(.text-teal-200, .text-teal-100) { color: rgb(var(--c-slate-600)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .kpi-hero .kpi-track { background: rgb(var(--c-slate-200)); border-color: transparent; }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .kpi-hero .kpi-foot { border-color: rgb(var(--c-slate-200)); color: rgb(var(--c-slate-600)); }
+
+/* P1 alerts: white card, red frame and title, ink button. */
+:is([data-theme='rujukan'], [data-theme='lapangan']) .alert-card { background: #fff; color: rgb(var(--c-slate-900)); box-shadow: var(--sh-sm); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .alert-card strong { color: rgb(var(--c-rose-700)); }
+:is([data-theme='rujukan'], [data-theme='lapangan']) .alert-card [data-ack] { background: rgb(var(--c-slate-950)); color: #fff; }
+
+/* =========================================================================
+   rujukan: Musemind-style (warm canvas, white cards, serif headings, pills)
+   ========================================================================= */
+[data-theme='rujukan'] :is(h1, h2, h3) { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
+[data-theme='rujukan'] #appView header h1 { font-size: 1.625rem; line-height: 1; }
+[data-theme='rujukan'] #loginView h1 { font-size: 3.25rem; line-height: 1; }
+[data-theme='rujukan'] main h2 { font-size: 1.5rem; line-height: 1.15; }
+[data-theme='rujukan'] :is(main, #modalRoot) h3 { font-size: 1.25rem; line-height: 1.2; }
+
+/* Action buttons and chips become pills; status keys and list rows keep corners. */
+[data-theme='rujukan'] :is(button, a):is(.rounded-xl, .rounded-lg):not(.status-btn):not(.text-left) { border-radius: 9999px; }
+
+[data-theme='rujukan'] .score-num, [data-theme='rujukan'] #kpiPercent { font-weight: 500; letter-spacing: -0.03em; }
+[data-theme='rujukan'] .score-head::before {
+  content: ''; flex: none; width: 0.625rem; height: 0.625rem; margin-right: 0.5rem; border-radius: 9999px; background: var(--tone, rgb(var(--c-slate-400)));
+}
+[data-theme='rujukan'] .score-card[data-tone='teal'] { --tone: rgb(var(--c-teal-400)); }
+[data-theme='rujukan'] .score-card[data-tone='emerald'] { --tone: rgb(var(--c-emerald-400)); }
+[data-theme='rujukan'] .score-card[data-tone='amber'] { --tone: rgb(var(--c-amber-500)); }
+[data-theme='rujukan'] .score-card[data-tone='rose'] { --tone: rgb(var(--c-rose-500)); }
+[data-theme='rujukan'] .score-card[data-tone='blue'] { --tone: rgb(var(--c-indigo-600)); }
+[data-theme='rujukan'] .score-card[data-tone='purple'] { --tone: rgb(var(--c-purple-400)); }
+[data-theme='rujukan'] .score-card[data-tone='sky'] { --tone: rgb(var(--c-sky-400)); }
+
+/* Coverage as a "tick" meter (the reference's signature progress bar). */
+[data-theme='rujukan'] .kpi-hero .kpi-track {
+  height: 1.375rem; border-radius: 0;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+}
+[data-theme='rujukan'] .kpi-hero #kpiBar { background: rgb(var(--c-emerald-400)); border-radius: 0; }
+[data-theme='rujukan'] .alert-card { border: 1.5px solid rgb(var(--c-rose-500)); }
+
+/* =========================================================================
+   lapangan: field style (paper and ink, signal yellow, Atkinson Hyperlegible)
+   ========================================================================= */
+[data-theme='lapangan'] :is(h1, h2, h3) { font-family: var(--font-display); }
+[data-theme='lapangan'] main h2 { font-size: 1.125rem; }
+[data-theme='lapangan'] #btnGoRecord { background: rgb(var(--c-amber-500)); color: rgb(var(--c-slate-950)); }
+[data-theme='lapangan'] #btnGoRecord:hover { background: rgb(var(--c-amber-600)); }
+[data-theme='lapangan'] .score-head { border-bottom: 1px solid rgb(var(--c-slate-200)); }
+[data-theme='lapangan'] .score-card { border-color: rgb(var(--c-slate-300)); }
+[data-theme='lapangan'] .score-num, [data-theme='lapangan'] #kpiPercent { font-family: var(--font-mono); letter-spacing: -0.02em; }
+[data-theme='lapangan'] .kpi-hero #kpiBar { background: rgb(var(--c-emerald-600)); }
+[data-theme='lapangan'] .alert-card { border: 1px solid rgb(var(--c-slate-300)); border-left: 6px solid rgb(var(--c-rose-600)); }

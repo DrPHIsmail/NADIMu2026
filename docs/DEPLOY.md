@@ -61,6 +61,34 @@ GitHub Pages tidak menyokong header HTTP tersuai, jadi fail `web/_headers` diaba
 
 Naikkan `VERSION` dalam `web/sw.js` (dan `appVersion` dalam `web/config.js`). Ini memastikan telefon membuang salinan lama dan memuat fail baharu. Push ke branch lalai, dan CI serta Pages akan mengendalikan yang selebihnya.
 
+### Tukar tema paparan
+
+App ada tiga tema. Fungsi, data dan ujian sama; hanya rupa yang berbeza.
+
+| Nilai `theme` | Rupa |
+|---|---|
+| `'rujukan'` | Gaya Musemind: latar krim hangat, kad putih, tajuk serif, butang pil hitam. **Aktif sekarang.** |
+| `'lapangan'` | Gaya lapangan: kertas dan dakwat, butang kuning untuk tindakan lapangan, fon Atkinson Hyperlegible. |
+| `'asal'` | Rupa asal app (sebelum 20/11/2026). |
+
+**Lihat dahulu tanpa mengubah apa-apa:** buka app dengan `?tema=` di hujung alamat. Contohnya <https://drphismail.github.io/NADIMu2026/?tema=lapangan> (atau `?tema=rujukan`, `?tema=asal`). Tiada apa disimpan; tab biasa kekal dengan tema semasa.
+
+**Tukar untuk semua pengguna (kira-kira 5 minit, tanpa komputer pembangun):**
+
+1. Di GitHub, buka repo **DrPHIsmail/NADIMu2026**, pastikan branch **`claude/nadimu-supabase-v1`**, kemudian buka fail **`web/config.js`**.
+2. Tekan ikon pensel (*Edit this file*).
+3. Tukar satu baris, contohnya `theme: 'rujukan',` kepada `theme: 'lapangan',`. Kekalkan tanda petik dan koma.
+4. Tekan **Commit changes…**, pilih *Commit directly to the claude/nadimu-supabase-v1 branch*, kemudian **Commit changes**.
+5. Tunggu tab **Actions**: *CI* lulus (±4 minit), kemudian *Deploy web app to GitHub Pages* (±1 minit).
+6. Pengguna menutup dan membuka semula app. Telefon yang luar talian akan bertukar bila dalam talian semula.
+
+Untuk kembali, ulang langkah yang sama dengan `'rujukan'` (atau `'asal'`).
+
+Keselamatan pertukaran:
+- Setiap push menjalankan audit susun atur untuk **ketiga-tiga** tema (360 hingga 1280 px). Jadi tema yang dipilih sentiasa sudah diuji.
+- Jika nilai disalah taip, app jatuh kepada rupa `asal`. Ia tidak rosak.
+- Kod tepat sebelum sistem tema ialah commit **`fdc600c`** (v1.0.6) di branch `claude/nadimu-supabase-v1`, sebagai rujukan pembangun. Jika mahu, beri ia nama tetap di GitHub: **Releases → Draft a new release → Choose a tag**, taip `ui-asal-v1.0.6`, pilih *Target* commit `fdc600c`.
+
 ## 4. Latihan dan ujian penerimaan
 
 - [ ] Gunakan **Mod Demo** (butang kuning) dan **Jana Data Demo** (muncul bila tiada operasi demo) untuk latihan. Operasi demo diasingkan (`is_demo`) dan tidak bercampur dengan data sebenar.
