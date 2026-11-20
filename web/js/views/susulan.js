@@ -7,6 +7,8 @@ import { startRevisit } from './borang.js';
 
 const S = ctx.state;
 const PRIOS = ['Segera', 'Perlu semakan gejala', 'Perlu pengesahan', 'Susulan belum respons', 'Tiada gejala dilaporkan'];
+const PRIO_SHORT = { 'Perlu semakan gejala': 'Semak gejala', 'Perlu pengesahan': 'Pengesahan', 'Susulan belum respons': 'Belum respons', 'Tiada gejala dilaporkan': 'Tiada gejala' };
+const STATUS_SHORT = { 'Lawatan Dijadualkan': 'Dijadualkan' };
 const PRIO_LABEL = { 'Segera': '1. Segera', 'Perlu semakan gejala': '2. Perlu semakan gejala', 'Perlu pengesahan': '3. Perlu pengesahan',
   'Susulan belum respons': '4. Belum respons', 'Tiada gejala dilaporkan': '5. Tiada gejala' };
 const PRIO_CARD = { 'Segera': 'bg-rose-50 border-rose-300 text-rose-900', 'Perlu semakan gejala': 'bg-amber-50 border-amber-300 text-amber-950',
@@ -46,8 +48,9 @@ export function render() {
   }).join('');
   // Each filter has a visible label above it, so the "all" option is just "Semua".
   fillSelect($('#taskFilterTeam'), [['all', 'Semua'], ...Array.from({ length: teamCount() }, (_, i) => [i + 1, `Pasukan ${i + 1}`])], $('#taskFilterTeam').value || 'all');
-  fillSelect($('#taskFilterPrio'), [['all', 'Semua'], ...PRIOS.map((p) => [p, p])], $('#taskFilterPrio').value || 'all');
-  fillSelect($('#taskFilterStatus'), [['all', 'Semua'], ...(S.ref?.task_statuses || []).map((s) => [s, s])], $('#taskFilterStatus').value || 'all');
+  // Short option texts fit two filters side by side on a 360px phone at 16px.
+  fillSelect($('#taskFilterPrio'), [['all', 'Semua'], ...PRIOS.map((p) => [p, PRIO_SHORT[p] || p])], $('#taskFilterPrio').value || 'all');
+  fillSelect($('#taskFilterStatus'), [['all', 'Semua'], ...(S.ref?.task_statuses || []).map((s) => [s, STATUS_SHORT[s] || s])], $('#taskFilterStatus').value || 'all');
   renderList();
 }
 
