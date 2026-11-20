@@ -124,13 +124,18 @@ export async function copyText(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
   document.body.appendChild(ta);
+  // iOS Safari selects text only in an editable field, so readonly is lifted
+  // just while selecting (readonly keeps the on-screen keyboard closed).
+  ta.removeAttribute('readonly');
   ta.select();
+  ta.setSelectionRange(0, text.length);
+  ta.setAttribute('readonly', '');
   let ok = false;
   try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
   document.body.removeChild(ta);
+  window.getSelection()?.removeAllRanges();
   return ok;
 }
 

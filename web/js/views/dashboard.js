@@ -1,12 +1,16 @@
 // Tab 1: real-time dashboard, alerts, charts, results table, reports.
 import { ctx, kpi, currentOp } from '../ctx.js';
 import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge } from '../util.js';
+import { modalHeader } from '../modal.js';
 
 const S = ctx.state;
 let teamChart = null;
 let statusChart = null;
 
 export function init() {
+  // The same report can be copied from the top of the dashboard and from the
+  // results table.
+  $('#btnCopyWhatsappTop').addEventListener('click', copyWhatsapp);
   $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
   $('#btnExportCsv').addEventListener('click', exportCsv);
   $('#btnPrintReport').addEventListener('click', () => window.print());
@@ -221,7 +225,10 @@ function renderSymptomatic() {
 function copyWhatsapp() {
   const k = kpi();
   const op = currentOp();
-  if (!k || !op) return;
+  if (!k || !op) {
+    toast('Data operasi belum dimuatkan. Tunggu sebentar, kemudian cuba lagi.', 'warn');
+    return;
+  }
   const t = k.totals;
   const text = [
     '*LAPORAN RINGKASAN ACD DENGGI - PKD MUALLIM*',
@@ -250,7 +257,24 @@ function copyWhatsapp() {
     `- Abate: ${t.abate} premis`,
     `- Risalah: ${t.risalah} premis`
   ].join('\n');
-  copyText(text).then((ok) => toast(ok ? 'Laporan disalin. Tampal dalam WhatsApp.' : 'Gagal menyalin — sila salin secara manual.', ok ? 'ok' : 'error'));
+  copyText(text).then((ok) => {
+    if (ok) toast('Laporan disalin. Tampal dalam WhatsApp.', 'ok');
+    else showManualCopy(text);
+  });
+}
+
+// Some browsers block the clipboard, for example a page opened inside the
+// WhatsApp in-app browser. Show the report so it can still be copied by hand.
+function showManualCopy(text) {
+  const dlg = ctx.openModal(`${modalHeader('Laporan WhatsApp', 'Salin secara manual')}
+    <div class="p-5 space-y-3">
+      <p class="text-sm text-slate-700">Pelayar ini tidak membenarkan salinan automatik. Tekan lama pada teks di bawah, pilih <strong>Pilih semua</strong>, kemudian <strong>Salin</strong>.</p>
+      <textarea id="waManualText" rows="14" readonly class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-base"></textarea>
+    </div>`, { wide: true });
+  const ta = dlg.querySelector('#waManualText');
+  ta.value = text;
+  ta.focus();
+  ta.select();
 }
 
 function exportCsv() {

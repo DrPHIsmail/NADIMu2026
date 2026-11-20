@@ -188,6 +188,24 @@ try {
     if (!/Premis didaftar 3 premis/.test(cards) || !/Lawatan fizikal 4 /.test(cards)) throw new Error(`metric cards: ${cards}`);
   });
 
+  await step('WhatsApp report is visible at the top of the phone dashboard and copies the server totals', async () => {
+    await fieldCtx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await tab(field, 'dashboard');
+    await field.click('#btnRefresh');
+    await field.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 3 premis)'));
+    await field.evaluate(() => window.scrollTo(0, 0));
+    const box = await field.locator('#btnCopyWhatsappTop').boundingBox();
+    const vh = field.viewportSize().height;
+    if (!box || box.y < 0 || box.y + box.height > vh) throw new Error(`WhatsApp button not on the first screen: ${JSON.stringify(box)} (viewport ${vh})`);
+    await field.evaluate(() => navigator.clipboard.writeText(''));
+    await field.click('#btnCopyWhatsappTop');
+    await field.waitForFunction(() => document.querySelector('#toastText')?.textContent.includes('Laporan disalin'));
+    const clip = await field.evaluate(() => navigator.clipboard.readText());
+    if (!clip.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !clip.includes('1. Premis dalam lokaliti: 3') || !clip.includes('*Pencapaian ACD: 33%*')) {
+      throw new Error(`clipboard: ${clip.slice(0, 300)}`);
+    }
+  });
+
   await step('Bahagian D verification locks field entry', async () => {
     await tab(admin, 'pasukan');
     await admin.fill('#vName', 'Dr. Pengesah Ujian');
