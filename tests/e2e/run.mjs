@@ -192,6 +192,9 @@ try {
     await fieldCtx.grantPermissions(['clipboard-read', 'clipboard-write']);
     await tab(field, 'dashboard');
     await field.click('#btnRefresh');
+    // Wait for the refresh to finish: its "Data dikemas kini." message would
+    // otherwise replace the copy confirmation checked below (a race on slow CI).
+    await field.waitForFunction(() => document.querySelector('#toastText')?.textContent.includes('Data dikemas kini'));
     await field.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 3 premis)'));
     await field.evaluate(() => window.scrollTo(0, 0));
     const box = await field.locator('#btnCopyWhatsappTop').boundingBox();
