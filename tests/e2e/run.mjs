@@ -206,6 +206,15 @@ try {
     }
   });
 
+  await step('Kongsi WhatsApp opens WhatsApp with the report already typed in', async () => {
+    await fieldCtx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>wa.me</p>' }));
+    const [wa] = await Promise.all([fieldCtx.waitForEvent('page'), field.click('#btnShareWhatsapp')]);
+    await wa.waitForURL(/^https:\/\/wa\.me\//);
+    const text = new URL(wa.url()).searchParams.get('text') || '';
+    if (!text.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !text.includes('*Pencapaian ACD: 33%*')) throw new Error(`share link text: ${text.slice(0, 200)}`);
+    await wa.close();
+  });
+
   await step('Bahagian D verification locks field entry', async () => {
     await tab(admin, 'pasukan');
     await admin.fill('#vName', 'Dr. Pengesah Ujian');

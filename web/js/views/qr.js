@@ -138,7 +138,7 @@ export function openBatchModal() {
       <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-2">
         <strong class="text-indigo-950">2. Kad stok pra-cetak (sebelum premis diketahui)</strong>
         <p>Kad berstatus UNASSIGNED tidak membuka borang sehingga dipautkan kepada premis di lapangan — berguna bila tiada liputan internet.</p>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2">
           <select id="stockCount" class="rounded-lg border border-slate-300 px-2 py-1.5"><option>6</option><option>12</option><option>18</option><option>24</option><option>30</option></select>
           <select id="stockTeam" class="rounded-lg border border-slate-300 px-2 py-1.5"><option value="">Semua pasukan</option>${Array.from({ length: currentOp()?.team_count || 6 }, (_, i) => `<option value="${i + 1}">Pasukan ${i + 1}</option>`).join('')}</select>
         </div>

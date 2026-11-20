@@ -32,7 +32,7 @@ Skrip menggunakan `PGHOST=/tmp PGPORT=54329 PGUSER=postgres` secara lalai. Tukar
 | `npm run test:load` | Selepas `--migrate-only`: pgbench, 10 klien serentak, lawatan baharu + ulangan ID yang sama. Menyemak tiada premis yatim, kod berganda atau pendua tidak ditanda. |
 | `npm run dev` | Pelayan dev di `http://127.0.0.1:8787`, meniru Auth + RPC Supabase atas `nadimu_dev`. Pengguna tempatan: `admin@local.test` / `Admin-12345`, `penyelia@local.test` / `Penyelia-12345`, `petugas1@local.test` & `petugas2@local.test` / `Petugas-12345`. Realtime tidak ditiru, jadi app menggunakan kemas kini berkala 20 s. |
 | `npm run test:e2e` | Playwright: 13 senario dua pengguna atas pelayan dev (`nadimu_e2e`) |
-| `npm run test:layout` | Audit susun atur: setiap tab, dialog dan portal pada 360/375/390/768/1280 px. Gagal jika ada skrol mendatar, elemen keluar skrin, teks/pilihan terpotong, elemen bertindih atau lencana terbalut. `LAYOUT_SHOTS=1` menyimpan tangkapan skrin. |
+| `npm run test:layout` | Audit susun atur: setiap tab, dialog dan portal pada 360/375/390/768/1280 px. Gagal jika ada skrol mendatar, elemen keluar skrin, teks/pilihan terpotong, elemen bertindih atau lencana terbalut. Pada lebar telefon (< 768 px) juga gagal jika butang/medan < 44 × 44 px, teks medan < 16 px (iOS mengezum bila disentuh) atau teks < 12 px. Bar yang melekat di bawah skrin (bar Simpan, nav bawah) disemak berasingan. `LAYOUT_SHOTS=1` menyimpan tangkapan skrin. |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css`. Jalankan selepas mengubah kelas dalam HTML/JS, dan commit hasilnya. |
 
 Ujian SQL ditulis sebagai blok `DO` menggunakan pembantu dalam `supabase/tests/00_helpers.sql`:

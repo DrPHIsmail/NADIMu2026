@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available offline. Data always comes from
 // Supabase (never cached here); offline writes are handled by the app's outbox.
-const VERSION = 'nadimu-v1.0.5';
+const VERSION = 'nadimu-v1.0.6';
 const SHELL = [
   './', './index.html', './portal.html', './config.js', './manifest.webmanifest',
   './assets/app.css', './assets/logo.png', './assets/favicon.png', './assets/icon-192.png',

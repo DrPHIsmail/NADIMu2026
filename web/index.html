@@ -88,9 +88,11 @@
         <button id="btnInstallApp" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Pasang di skrin utama</button>
         <button id="btnLogout" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-rose-50 text-rose-700 font-semibold">Log keluar</button>
       </div>
+    </header>
 
-      <!-- Operation bar -->
-      <div class="bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+    <!-- Operation bar: scrolls away on phones so forms keep the screen; stays
+         under the header on wider screens. -->
+    <div class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600 no-print md:sticky md:top-14 md:z-20">
         <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
           <div class="flex items-center gap-2 min-w-0">
             <label for="opSelect" class="sr-only">Operasi</label>
@@ -107,8 +109,7 @@
             <button id="btnNewOp" type="button" class="supervisor-only hidden text-amber-700 hover:text-amber-800 underline font-semibold">+ Operasi Baharu</button>
           </div>
         </div>
-      </div>
-    </header>
+    </div>
 
     <!-- Desktop tabs -->
     <nav class="max-w-6xl mx-auto px-4 pt-3 hidden md:block no-print" aria-label="Navigasi utama">
@@ -143,8 +144,11 @@
           <div class="flex flex-wrap gap-2">
             <button id="btnGoRecord" type="button" class="text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white px-3 py-2 rounded-xl">+ Rekod Lawatan</button>
             <button id="btnGoSusulan" type="button" class="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl">Susulan (<span class="badge-tasks">0</span>)</button>
-            <button id="btnCopyWhatsappTop" type="button" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl">Salin WhatsApp</button>
             <button id="btnRefresh" type="button" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl border border-slate-300">Muat semula</button>
+            <div class="basis-full sm:basis-auto flex gap-2">
+              <button id="btnShareWhatsapp" type="button" class="flex-1 sm:flex-none text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl">Kongsi WhatsApp</button>
+              <button id="btnCopyWhatsappTop" type="button" class="flex-1 sm:flex-none text-xs font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-600 px-3 py-2 rounded-xl">Salin WhatsApp</button>
+            </div>
           </div>
         </div>
 
@@ -274,13 +278,14 @@
                   <button id="btnGpsClear" type="button" class="text-xs font-bold bg-white border border-slate-300 px-3 py-1.5 rounded-lg">Kosongkan</button>
                 </div>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div id="gpsManualGrid" class="hidden md:grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <input id="inpLat" type="number" step="any" inputmode="decimal" placeholder="Latitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Latitud" />
                 <input id="inpLng" type="number" step="any" inputmode="decimal" placeholder="Longitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Longitud" />
                 <input id="inpAcc" type="text" readonly placeholder="Ketepatan (m)" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Ketepatan" />
                 <input id="inpLocSrc" type="text" readonly placeholder="Sumber" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Sumber lokasi" />
               </div>
               <p id="gpsMsg" class="text-[11px] text-slate-600">Tekan "Rekod Lokasi Semasa" atau masukkan koordinat secara manual.</p>
+              <button id="btnGpsManual" type="button" class="md:hidden text-xs font-bold text-teal-800 underline">Isi koordinat secara manual</button>
             </div>
 
             <!-- Household & symptoms (Kod 1 only) -->
@@ -359,10 +364,12 @@
             </div>
 
             <div id="formError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900"></div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <button id="btnSaveVisit" type="submit" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-xl text-sm">Simpan Rekod Lawatan</button>
-              <button id="btnSaveVisitQr" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 rounded-xl text-sm">Simpan & Jana QR Susulan</button>
-              <button id="btnResetForm" type="button" class="sm:w-36 bg-white border border-slate-300 text-slate-700 font-bold py-3 rounded-xl text-sm">Kosongkan</button>
+            <div class="form-actions flex gap-2">
+              <button id="btnSaveVisit" type="submit" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-xl text-sm"><span class="sm:hidden">Simpan lawatan</span><span class="hidden sm:inline">Simpan Rekod Lawatan</span></button>
+              <button id="btnSaveVisitQr" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 rounded-xl text-sm"><span class="sm:hidden">Simpan + QR</span><span class="hidden sm:inline">Simpan & Jana QR Susulan</span></button>
+            </div>
+            <div class="flex justify-end">
+              <button id="btnResetForm" type="button" class="bg-white border border-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Kosongkan borang</button>
             </div>
           </form>
         </div>
@@ -406,13 +413,17 @@
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="prioCounts"></div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <select id="taskFilterTeam" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs" aria-label="Tapis pasukan"></select>
-            <select id="taskFilterPrio" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs" aria-label="Tapis keutamaan"></select>
-            <select id="taskFilterStatus" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs" aria-label="Tapis status"></select>
-            <select id="taskFilterWait" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs" aria-label="Tapis tempoh">
-              <option value="open">Tugasan terbuka</option><option value="all">Semua (termasuk selesai)</option>
-              <option value="overdue">Melebihi ambang 24 jam</option><option value="responded">Ada respons penduduk</option>
-            </select>
+            <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Pasukan</span>
+              <select id="taskFilterTeam" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs"></select></label>
+            <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Keutamaan</span>
+              <select id="taskFilterPrio" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs"></select></label>
+            <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Status</span>
+              <select id="taskFilterStatus" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs"></select></label>
+            <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Tempoh</span>
+              <select id="taskFilterWait" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs">
+                <option value="open">Tugasan terbuka</option><option value="all">Semua (termasuk selesai)</option>
+                <option value="overdue">Melebihi ambang 24 jam</option><option value="responded">Ada respons penduduk</option>
+              </select></label>
           </div>
           <div id="taskList" class="space-y-3"></div>
         </div>
@@ -494,7 +505,7 @@
       <div class="grid grid-cols-5 text-[10px] font-bold text-slate-500">
         <button type="button" data-tab="dashboard" class="tab-btn py-2.5 flex flex-col items-center gap-0.5">📊<span>Dashboard</span></button>
         <button type="button" data-tab="borang" class="tab-btn py-2.5 flex flex-col items-center gap-0.5">🏠<span>Premis</span></button>
-        <button type="button" data-tab="susulan" class="tab-btn py-2.5 flex flex-col items-center gap-0.5 relative">🚩<span>Susulan</span><span class="badge-tasks absolute top-1 right-3 text-[9px] px-1 rounded-full bg-rose-600 text-white">0</span></button>
+        <button type="button" data-tab="susulan" class="tab-btn py-2.5 flex flex-col items-center gap-0.5 relative">🚩<span>Susulan</span><span class="badge-tasks absolute top-1 right-3 text-xs leading-4 px-1 rounded-full bg-rose-600 text-white">0</span></button>
         <button type="button" data-tab="pasukan" class="tab-btn py-2.5 flex flex-col items-center gap-0.5">👥<span>Pasukan</span></button>
         <button type="button" data-tab="petugas" class="tab-btn py-2.5 flex flex-col items-center gap-0.5">🪪<span>Petugas</span></button>
       </div>

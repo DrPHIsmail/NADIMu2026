@@ -44,9 +44,10 @@ export function render() {
     return `<button type="button" data-prio="${esc(p)}" class="p-3 rounded-xl border text-left ${PRIO_CARD[p]} ${$('#taskFilterPrio').value === p ? 'ring-2 ring-slate-900' : ''}">
       <span class="text-[11px] font-bold block">${PRIO_LABEL[p]}</span><span class="text-2xl font-extrabold">${n}</span></button>`;
   }).join('');
-  fillSelect($('#taskFilterTeam'), [['all', 'Semua pasukan'], ...Array.from({ length: teamCount() }, (_, i) => [i + 1, `Pasukan ${i + 1}`])], $('#taskFilterTeam').value || 'all');
-  fillSelect($('#taskFilterPrio'), [['all', 'Semua keutamaan'], ...PRIOS.map((p) => [p, p])], $('#taskFilterPrio').value || 'all');
-  fillSelect($('#taskFilterStatus'), [['all', 'Semua status'], ...(S.ref?.task_statuses || []).map((s) => [s, s])], $('#taskFilterStatus').value || 'all');
+  // Each filter has a visible label above it, so the "all" option is just "Semua".
+  fillSelect($('#taskFilterTeam'), [['all', 'Semua'], ...Array.from({ length: teamCount() }, (_, i) => [i + 1, `Pasukan ${i + 1}`])], $('#taskFilterTeam').value || 'all');
+  fillSelect($('#taskFilterPrio'), [['all', 'Semua'], ...PRIOS.map((p) => [p, p])], $('#taskFilterPrio').value || 'all');
+  fillSelect($('#taskFilterStatus'), [['all', 'Semua'], ...(S.ref?.task_statuses || []).map((s) => [s, s])], $('#taskFilterStatus').value || 'all');
   renderList();
 }
 

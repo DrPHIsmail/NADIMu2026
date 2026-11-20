@@ -7,6 +7,10 @@
 //   select-truncated        the chosen option of a dropdown does not fit
 //   overlap                 two buttons/labels/texts/images cover each other
 //   wrapped-chip            a pill/badge that wrapped onto two lines
+// and, at phone widths (< 768px), what makes field use hard:
+//   small-target            a button or field smaller than 44 x 44px
+//   input-zoom              a field with text under 16px (iOS zooms in on tap)
+//   tiny-text               text smaller than 12px
 // Runs against the local dev server (no Supabase needed).
 //   node tests/e2e/layout-audit.mjs            -> report, exit 1 on defects
 //   LAYOUT_SHOTS=1 node tests/e2e/layout-audit.mjs  -> also save screenshots
@@ -30,7 +34,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // --------------------------------------------------------------------------
 // In-page detector. `rootSel` limits the check to one region (a dialog, the
-// bottom navigation); fixed-position regions are checked on their own.
+// bottom navigation); fixed-position regions and bars that stick to the bottom
+// of the screen (they float over the content by design) are checked on their own.
 // --------------------------------------------------------------------------
 function detect(rootSel) {
   const root = rootSel ? document.querySelector(rootSel) : document.body;
@@ -46,7 +51,8 @@ function detect(rootSel) {
   };
   const insideFixed = (el) => {
     for (let p = el; p && p !== root; p = p.parentElement) {
-      if (getComputedStyle(p).position === 'fixed') return true;
+      const cs = getComputedStyle(p);
+      if (cs.position === 'fixed' || (cs.position === 'sticky' && cs.bottom !== 'auto')) return true;
     }
     return false;
   };
@@ -108,6 +114,19 @@ function detect(rootSel) {
     const radius = parseFloat(cs.borderTopLeftRadius) || 0;
     if (radius >= r.height / 2 - 1 && r.height < 80 && ownText(el) && el.tagName !== 'BUTTON' && textLines(el) > 1) {
       out.push({ type: 'wrapped-chip', el: name(el), detail: `${textLines(el)} lines` });
+    }
+  }
+
+  // Field use on phones: thumb-sized targets, no zoom-on-tap, readable text.
+  if (vw < 768) {
+    for (const el of all) {
+      const cs = getComputedStyle(el);
+      if (/^(BUTTON|SELECT|TEXTAREA|INPUT|SUMMARY)$/.test(el.tagName) && !/^(checkbox|radio|hidden|range)$/.test(el.type)) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 43.5 || r.height < 43.5) out.push({ type: 'small-target', el: name(el), detail: `${Math.round(r.width)}x${Math.round(r.height)}px` });
+        if (/^(SELECT|TEXTAREA|INPUT)$/.test(el.tagName) && parseFloat(cs.fontSize) < 16) out.push({ type: 'input-zoom', el: name(el), detail: cs.fontSize });
+      }
+      if (ownText(el) && parseFloat(cs.fontSize) < 12) out.push({ type: 'tiny-text', el: name(el), detail: cs.fontSize });
     }
   }
 
@@ -240,6 +259,12 @@ for (const vp of VIEWPORTS) {
   await tab(page, 'borang');
   await page.click('.status-btn[data-status="1"]');
   await check(page, vp, 'borang-kod1', null, 'borang');
+  await check(page, vp, 'borang-save-bar', '.form-actions', null);
+  if (phone) {
+    await page.click('#btnGpsManual');
+    await check(page, vp, 'borang-gps-manual', '#gpsManualGrid', null);
+    await page.click('#btnGpsManual');
+  }
   await page.click('.premise-mode[data-mode="existing"]');
   await page.fill('#inpPremiseSearch', 'Demo');
   await page.waitForTimeout(300);

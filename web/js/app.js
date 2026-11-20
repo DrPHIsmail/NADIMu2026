@@ -219,9 +219,12 @@ function initials(name) {
   return (words.slice(0, 2).map((w) => w[0]).join('') || 'P').toUpperCase();
 }
 
+// "Lokaliti · DD/MM". The year is shown only for operations from another year,
+// which keeps the picker short enough for a phone.
 function opLabel(o) {
-  const date = o.op_date ? String(o.op_date).split('-').reverse().join('/') : '';
-  return `${o.locality} · ${date || o.code}`;
+  if (!o.op_date) return `${o.locality} · ${o.code}`;
+  const [y, m, d] = String(o.op_date).split('-');
+  return `${o.locality} · ${d}/${m}${y === String(new Date().getFullYear()) ? '' : `/${y}`}`;
 }
 
 function renderFreshness() {

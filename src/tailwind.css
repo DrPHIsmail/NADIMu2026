@@ -27,11 +27,39 @@ summary::-webkit-details-marker { display: none; }
   .rtable td { display: block; padding: 0 !important; min-width: 0; text-align: left !important; white-space: normal !important; }
   .rtable td[data-label]::before {
     content: attr(data-label); display: block; margin-bottom: 0.15rem;
-    font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #64748b;
   }
   .rtable td.rt-first { order: -1; grid-column: 1 / -1; font-size: 0.8125rem; }
   .rtable td.rt-full { grid-column: 1 / -1; }
   .rtable td.rt-hide { display: none; }
+}
+
+/* Field use on phones: fields large enough that iOS does not zoom in when they
+   are tapped, thumb-sized touch targets and no text below 12px.
+   tests/e2e/layout-audit.mjs enforces these rules at phone widths. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px !important; }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select { min-height: 44px; }
+  select { min-width: 3.5rem; }
+  label:has(> input[type='checkbox']) { min-height: 44px; }
+  button, summary { min-height: 44px; min-width: 44px; }
+  .text-\[9px\]:not(input):not(select):not(textarea),
+  .text-\[10px\]:not(input):not(select):not(textarea),
+  .text-\[11px\]:not(input):not(select):not(textarea) { font-size: 12px !important; line-height: 1rem !important; }
+
+  /* Visit status keypad: bigger keys, and Kod 1 (the most common) across the full width. */
+  .status-btn { min-height: 52px; font-size: 14px !important; }
+  #statusButtons .status-btn[data-status='1'] { grid-column: 1 / -1; }
+  .premise-mode, #btnGps, #btnGpsClear, #symptomChips button, #warningChips button { font-size: 14px !important; }
+
+  /* The save buttons stay within reach while the long form scrolls,
+     sitting just above the bottom navigation. */
+  .form-actions {
+    position: sticky; bottom: 3.5rem; z-index: 20;
+    margin: 0 -1rem; padding: 0.75rem 1rem;
+    background: #fff; border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -8px 16px -10px rgba(15, 23, 42, 0.25);
+  }
 }
 
 .print-only { display: none; }

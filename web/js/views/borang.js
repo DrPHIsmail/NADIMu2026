@@ -44,6 +44,7 @@ export function init() {
   $('#warningChips').addEventListener('click', (e) => toggleChip(e, form.warnings));
   $('#btnGps').addEventListener('click', captureGps);
   $('#btnGpsClear').addEventListener('click', clearGps);
+  $('#btnGpsManual').addEventListener('click', () => showGpsManual());
   ['#inpLat', '#inpLng'].forEach((id) => $(id).addEventListener('input', () => {
     $('#inpLocSrc').value = $('#inpLat').value || $('#inpLng').value ? 'Input manual' : '';
     $('#inpAcc').value = '';
@@ -196,6 +197,7 @@ function captureGps() {
   const msg = $('#gpsMsg');
   if (!navigator.geolocation) {
     msg.textContent = 'Geolokasi tidak disokong pelayar ini. Masukkan koordinat secara manual.';
+    showGpsManual(true);
     return;
   }
   msg.textContent = 'Mendapatkan lokasi berketepatan tinggi…';
@@ -209,12 +211,24 @@ function captureGps() {
     msg.className = `text-[11px] ${accuracy > GPS_WARN_M ? 'text-amber-800 font-bold' : 'text-emerald-800 font-bold'}`;
     msg.innerHTML = accuracy > GPS_WARN_M
       ? `Ketepatan ±${Math.round(accuracy)} m (melebihi ${GPS_WARN_M} m). Cuba di kawasan terbuka atau sahkan alamat dengan teliti.`
-      : `Lokasi direkod (±${Math.round(accuracy)} m). <a class="underline" target="_blank" rel="noopener noreferrer" href="${mapUrl(latitude, longitude)}">Semak di peta</a>`;
+      : `Lokasi direkod: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(accuracy)} m). <a class="underline" target="_blank" rel="noopener noreferrer" href="${mapUrl(latitude, longitude)}">Semak di peta</a>`;
   }, (err) => {
     msg.className = 'text-[11px] text-amber-900 font-bold';
     msg.textContent = err.code === 1 ? 'Akses lokasi ditolak. Benarkan lokasi untuk laman ini, atau isi koordinat secara manual.'
       : err.code === 3 ? 'Permintaan lokasi tamat masa. Cuba lagi.' : 'Lokasi tidak tersedia. Pastikan GPS dihidupkan.';
+    showGpsManual(true);
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+// On phones the manual coordinate fields are folded away: most visits use the
+// GPS button. They open on request, or by themselves when GPS fails.
+// On wider screens they are always shown (md:grid).
+function showGpsManual(open) {
+  const grid = $('#gpsManualGrid');
+  const show = open ?? grid.classList.contains('hidden');
+  grid.classList.toggle('hidden', !show);
+  grid.classList.toggle('grid', show);
+  $('#btnGpsManual').textContent = show ? 'Tutup koordinat manual' : 'Isi koordinat secara manual';
 }
 
 function clearGps() {
@@ -334,6 +348,7 @@ function resetForm(full) {
   $('#inpStock').value = '';
   $('#dupBox').classList.add('hidden');
   clearGps();
+  showGpsManual(false);
   showFormError(null);
   renderChips();
   setMode('new');

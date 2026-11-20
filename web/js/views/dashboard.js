@@ -8,8 +8,9 @@ let teamChart = null;
 let statusChart = null;
 
 export function init() {
-  // The same report can be copied from the top of the dashboard and from the
-  // results table.
+  // The same report can be shared or copied from the top of the dashboard, and
+  // copied from the results table.
+  $('#btnShareWhatsapp').addEventListener('click', shareWhatsapp);
   $('#btnCopyWhatsappTop').addEventListener('click', copyWhatsapp);
   $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
   $('#btnExportCsv').addEventListener('click', exportCsv);
@@ -222,15 +223,17 @@ function renderSymptomatic() {
     </div>`).join('') : '<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">Tiada kes bergejala direkodkan.</div>';
 }
 
-function copyWhatsapp() {
+// WhatsApp summary report. It holds only operation totals (no names, phone
+// numbers or addresses), so it is safe to place in a share link.
+function reportText() {
   const k = kpi();
   const op = currentOp();
   if (!k || !op) {
     toast('Data operasi belum dimuatkan. Tunggu sebentar, kemudian cuba lagi.', 'warn');
-    return;
+    return null;
   }
   const t = k.totals;
-  const text = [
+  return [
     '*LAPORAN RINGKASAN ACD DENGGI - PKD MUALLIM*',
     op.is_demo ? '[MOD DEMO — DATA SIMULASI]' : '[DATA OPERASI SEBENAR]',
     `ID Operasi: ${op.code}`,
@@ -257,10 +260,29 @@ function copyWhatsapp() {
     `- Abate: ${t.abate} premis`,
     `- Risalah: ${t.risalah} premis`
   ].join('\n');
+}
+
+function copyWhatsapp() {
+  const text = reportText();
+  if (!text) return;
   copyText(text).then((ok) => {
     if (ok) toast('Laporan disalin. Tampal dalam WhatsApp.', 'ok');
     else showManualCopy(text);
   });
+}
+
+// One tap: WhatsApp opens with the report already typed in; the user picks the
+// chat or group and presses send. wa.me without a number lets the user choose.
+function shareWhatsapp() {
+  const text = reportText();
+  if (!text) return;
+  const a = document.createElement('a');
+  a.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 // Some browsers block the clipboard, for example a page opened inside the
