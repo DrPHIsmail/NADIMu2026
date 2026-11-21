@@ -317,6 +317,16 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
   await modal(page, vp, 'modal-batch-print', () => page.click('#btnOpenBatch'), 'modal-batch');
   await modal(page, vp, 'modal-notice-qr', () => page.locator('#visitTableBody [data-action="qr"]').first().click(), 'modal-qr');
 
+  // Training view (latihan.html): the app inside a phone frame; phones get a note instead
+  try {
+    const lat = await ctx.newPage();
+    lat.on('pageerror', (e) => errors.push(`${theme} ${vp.w}: latihan PAGEERROR ${e.message}`));
+    await lat.goto(`${BASE}/latihan.html`);
+    await lat.waitForTimeout(600);
+    await check(lat, vp, 'latihan', null, 'latihan');
+    await lat.close();
+  } catch (e) { errors.push(`${theme} ${vp.w} latihan: ${e.message.split('\n')[0]}`); }
+
   // Resident portal opened from a notice
   try {
     await page.locator('#visitTableBody [data-action="qr"]').first().click();

@@ -70,6 +70,55 @@ summary::-webkit-details-marker { display: none; }
   }
 }
 
+/* Training view (latihan.html): the app inside a phone frame, tilted in 3D
+   and straightened under the mouse, for briefing officers on a projector. */
+.lat-body { background: radial-gradient(1100px 700px at 30% 35%, #2c3d3a 0%, #142120 55%, #0b1110 100%); color: #f2efe8; }
+.lat-bar { border-bottom: 1px solid rgba(255, 255, 255, 0.12); background: rgba(11, 17, 16, 0.6); }
+.lat-switch { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); }
+.lat-tab {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem;
+  border-radius: 9999px; font-size: 0.875rem; font-weight: 700; color: #e6e1d6; white-space: nowrap;
+}
+.lat-tab:hover { background: rgba(255, 255, 255, 0.12); }
+.lat-tab[aria-pressed='true'] { background: #f2c230; color: #121c1b; }
+.lat-panel { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); }
+.lat-stage { display: flex; align-items: center; justify-content: center; height: calc(100vh - 6rem); min-height: 520px; overflow: hidden; }
+.lat-fit { position: relative; }
+.lat-scale { position: absolute; left: 0; top: 0; width: 418px; transform: scale(var(--lat-scale, 1)); transform-origin: 0 0; }
+.lat-phone {
+  position: relative; width: 418px; height: 872px; padding: 14px; border-radius: 64px;
+  background: linear-gradient(145deg, #3d4348 0%, #15181b 45%, #2c3136 100%);
+  box-shadow: inset 0 0 0 2px #565c62, inset 0 0 0 7px #0a0c0e, 0 40px 80px -30px rgba(0, 0, 0, 0.75);
+  transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* The frame's edge: a darker layer behind, visible once the phone is tilted. */
+.lat-phone::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: #08090a;
+  box-shadow: 0 0 0 1px #30353a; transform: translateZ(-16px);
+}
+[data-view='3d'] .lat-phone { transform: perspective(2400px) rotateY(-22deg) rotateX(9deg) rotateZ(1.5deg); }
+[data-view='3d'] .lat-phone:hover, [data-view='3d'] .lat-phone:focus-within { transform: perspective(2400px) rotateY(-3deg) rotateX(1deg); }
+.lat-btn { position: absolute; width: 5px; border-radius: 3px; background: linear-gradient(90deg, #22262a, #5a6066, #22262a); }
+.lat-btn-action { left: -4px; top: 118px; height: 34px; }
+.lat-btn-vol1 { left: -4px; top: 178px; height: 64px; }
+.lat-btn-vol2 { left: -4px; top: 256px; height: 64px; }
+.lat-btn-power { right: -4px; top: 210px; height: 100px; }
+.lat-screen {
+  position: relative; display: flex; flex-direction: column; width: 390px; height: 844px;
+  border-radius: 50px; overflow: hidden; background: #fff; transform: translateZ(1px);
+}
+.lat-status {
+  position: relative; flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 30px 0 44px; color: #0b0d0f; background: #fff; font: 600 16px/1 system-ui, sans-serif;
+}
+.lat-island { position: absolute; top: 11px; left: 50%; width: 124px; height: 35px; margin-left: -62px; border-radius: 20px; background: #000; }
+.lat-icons { display: flex; align-items: center; gap: 5px; }
+.lat-screen iframe { flex: 1 1 auto; width: 390px; border: 0; display: block; background: #fff; }
+.lat-home { flex: none; height: 24px; display: flex; align-items: center; justify-content: center; background: #fff; }
+.lat-home span { width: 134px; height: 5px; border-radius: 3px; background: #0b0d0f; }
+.lat-shadow { width: 72%; height: 36px; margin: 22px auto 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent); filter: blur(4px); }
+@media (prefers-reduced-motion: reduce) { .lat-phone { transition: none; } }
+
 .print-only { display: none; }
 .print-page { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 88mm; gap: 6mm; padding: 8mm; }
 .print-card { border: 2px solid #1e293b; border-radius: 10px; padding: 3mm; overflow: hidden; background: #fff; }

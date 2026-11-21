@@ -33,7 +33,7 @@ Klien hanya memaparkan data dan menghantar permintaan. Ini menyelesaikan punca u
 | `staff_profiles` | Profil staf (pautan ke `auth.users`), peranan, aktif/tidak |
 | `operation_staff` | Pencalonan petugas (roster) setiap operasi dan pasukan |
 | `premises` | Daftar premis setiap operasi: kod `PRM-<lokaliti>-NNN`, alamat ternormal, koordinat, bendera pendua, `merged_into` |
-| `visits` | Setiap lawatan fizikal (ID dijana peranti), Kod 1/2/3/4/6, saringan, gejala, tindakan lapangan, GPS. Satu lawatan boleh ada beberapa tindakan lapangan; ia disimpan dalam `field_action` dipisahkan `; ` (contoh `Pendidikan Kesihatan; Kompaun Seksyen 8`). |
+| `visits` | Setiap lawatan fizikal (ID dijana peranti), Kod 1/2/3/4/6, saringan, gejala, tindakan lapangan, GPS. Satu lawatan boleh ada beberapa tindakan lapangan; ia disimpan dalam `field_action` dipisahkan `; ` (contoh `Pendidikan Kesihatan; Notis Seksyen 8(1)`). |
 | `visit_contacts` | Data peribadi dari lawatan (dipisahkan, RLS ketat) |
 | `notices`, `notice_tokens` | Notis QR / kad stok dan tokennya (token tiada akses API) |
 | `responses`, `response_contacts` | Respons penduduk dari portal, dan telefon/catatan (dipisahkan) |

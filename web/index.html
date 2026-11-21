@@ -41,6 +41,7 @@
         <div id="loginError" class="hidden text-xs font-bold text-rose-100 bg-rose-950/80 border border-rose-400/50 rounded-lg px-3 py-2"></div>
         <button id="loginButton" type="submit" class="w-full py-3 rounded-full text-sm font-extrabold uppercase tracking-widest text-slate-950 bg-emerald-300 hover:bg-emerald-200 transition">Log Masuk</button>
         <p class="text-[11px] text-emerald-100/70 leading-relaxed">Akaun dicipta oleh pentadbir sistem. Terlupa kata laluan? Hubungi pentadbir PKD Muallim untuk set semula.</p>
+        <a href="latihan.html" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200 underline hover:text-white"><svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 2v18h10V3H7Zm3 15h4v2h-4v-2Z"/></svg>Paparan telefon untuk sesi latihan</a>
       </form>
 
       <div id="notStaffBox" class="hidden mt-7 w-full p-5 rounded-2xl bg-amber-50 text-left space-y-3 shadow-2xl">
@@ -67,6 +68,8 @@
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap"><span class="text-teal-700">NADI</span> Muallim</h1>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <!-- Training: the app inside a 3D phone frame (computer screens only) -->
+          <a id="btnPhoneView" href="latihan.html" class="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-slate-700 border border-slate-300 rounded-full px-3 py-1.5 hover:bg-slate-50" title="Papar app dalam bingkai telefon untuk sesi latihan"><svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 2v18h10V3H7Zm3 15h4v2h-4v-2Z"/></svg>Paparan telefon</a>
           <!-- Shown only when something needs attention: no connection or records not yet sent -->
           <span id="syncBadge" class="hidden items-center gap-1.5 whitespace-nowrap text-[11px] font-bold px-2 py-1 rounded-full border" role="status">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span><span id="syncText"></span>

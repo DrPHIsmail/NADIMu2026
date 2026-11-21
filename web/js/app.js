@@ -13,8 +13,20 @@ import * as operation from './views/operation.js';
 import * as admin from './views/admin.js';
 
 // GitHub Pages cannot send X-Frame-Options / frame-ancestors headers, so the staff
-// app refuses to run inside another site's frame (clickjacking protection).
-if (window.top !== window.self) {
+// app refuses to run inside a frame (clickjacking protection). The one exception
+// is our own training view (latihan.html on this same site, itself the top
+// window), which shows the app inside a phone frame. Reading another site's
+// location throws, so any foreign parent is refused.
+function framedByOwnTrainingView() {
+  try {
+    return window.parent === window.top
+      && window.top.location.origin === window.location.origin
+      && /\/latihan\.html$/.test(window.top.location.pathname);
+  } catch (_) {
+    return false;
+  }
+}
+if (window.top !== window.self && !framedByOwnTrainingView()) {
   document.documentElement.innerHTML = '';
   throw new Error('NADIMu: app staf tidak boleh dibuka dalam frame.');
 }

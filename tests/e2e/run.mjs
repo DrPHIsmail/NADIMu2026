@@ -153,8 +153,9 @@ try {
     // Several field actions: the status default, the referral made in Bahagian B, plus two more
     const ticked = await field.$$eval('#actionChips input:checked', (xs) => xs.map((x) => x.value));
     if (ticked.join('|') !== 'Pendidikan Kesihatan|Rujuk Klinik Kesihatan') throw new Error(`actions ticked on arrival: ${ticked}`);
-    await field.check('#actionChips input[value="Arahan Pembersihan"]');
-    await field.check('#actionChips input[value="Kompaun Seksyen 8"]');
+    await field.check('#actionChips input[value="Notis Seksyen 8(1)"]');
+    await field.check('#actionChips input[value="Tutup 8(3)(a)"]');
+    if (await field.$('#actionChips input[value="Arahan Pembersihan"], #actionChips input[value^="Kompaun"]')) throw new Error('replaced enforcement options still offered');
     await field.click('#btnSaveVisit');
     const t = await toastText(field);
     if (!/PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
@@ -167,7 +168,7 @@ try {
     const symp = await admin.textContent('#kpiCards');
     if (!/Kes bergejala dikesan\s*1\s*orang/.test(symp.replace(/\s+/g, ' '))) throw new Error(`symptomatic not shown: ${symp}`);
     const acts = await admin.$$eval('#sympList .bg-purple-100', (xs) => xs.map((x) => x.textContent.trim()));
-    if (acts.join('|') !== 'Pendidikan Kesihatan|Rujuk Klinik Kesihatan|Arahan Pembersihan|Kompaun Seksyen 8') {
+    if (acts.join('|') !== 'Pendidikan Kesihatan|Rujuk Klinik Kesihatan|Notis Seksyen 8(1)|Tutup 8(3)(a)') {
       throw new Error(`field actions on the dashboard: ${acts}`);
     }
   });
@@ -334,6 +335,26 @@ try {
     await admin.click('#btnExitDemo');
     await admin.waitForSelector('#demoBanner', { state: 'hidden' });
     await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
+  });
+
+  await step('training view shows the real app inside a 3D phone', async () => {
+    if (await admin.getAttribute('#btnPhoneView', 'href') !== 'latihan.html' || !(await admin.isVisible('#btnPhoneView'))) {
+      throw new Error('no Paparan telefon link in the desktop header');
+    }
+    const trainCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const t = await trainCtx.newPage();
+    track(t, 'latihan');
+    await t.goto(`${BASE}/latihan.html`);
+    await t.frameLocator('#appFrame').locator('#loginView, #appView').first().waitFor();
+    const width = await t.$eval('#appFrame', (f) => f.contentWindow.innerWidth);
+    if (width !== 390) throw new Error(`phone screen is ${width}px wide, not 390`);
+    if (await t.getAttribute('body', 'data-view') !== '3d') throw new Error('3D is not the default view');
+    if (await t.frameLocator('#appFrame').locator('#btnPhoneView').isVisible()) throw new Error('phone view link shown inside the phone');
+    await t.click('button[data-view="flat"]');
+    if (await t.getAttribute('body', 'data-view') !== 'flat') throw new Error('flat view not applied');
+    if (await t.getAttribute('a.lat-tab', 'href') !== './') throw new Error('Desktop choice does not lead to the app');
+    if (!(await t.$('#qrBox svg'))) throw new Error('no QR code for trainees');
+    await trainCtx.close();
   });
 
   await admin.screenshot({ path: path.join(OUT, 'e2e-supervisor.png'), fullPage: true });

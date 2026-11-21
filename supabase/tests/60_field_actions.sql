@@ -1,4 +1,5 @@
--- Bahagian C: several field actions per visit (migration field_actions_multi).
+-- Bahagian C: several field actions per visit (migrations field_actions_multi and
+-- field_actions_enforcement).
 begin;
 
 do $$
@@ -8,14 +9,17 @@ declare
   r       jsonb;
   ref     jsonb;
   v_many  text := 'Pendidikan Kesihatan; Rujuk Klinik Kesihatan; Ambil Sampel; Notis / Kad Lawatan Ditinggalkan; '
-                  || 'Arahan Pembersihan; Kompaun Seksyen 8; Kompaun Seksyen 13';
+                  || 'Notis Seksyen 8(1); Notis Seksyen 5; Tutup 8(3)(a)';
 begin
   perform test.login(v_admin);
 
   ref := public.get_reference() -> 'field_actions';
-  perform test.ok(ref ? 'Kompaun Seksyen 8', 'reference lists Kompaun Seksyen 8');
-  perform test.ok(ref ? 'Kompaun Seksyen 13', 'reference lists Kompaun Seksyen 13');
-  perform test.ok(ref ? 'Arahan Pembersihan', 'reference lists Arahan Pembersihan');
+  perform test.ok(ref ? 'Notis Seksyen 8(1)', 'reference lists Notis Seksyen 8(1)');
+  perform test.ok(ref ? 'Notis Seksyen 5', 'reference lists Notis Seksyen 5');
+  perform test.ok(ref ? 'Tutup 8(3)(a)', 'reference lists Tutup 8(3)(a)');
+  perform test.ok(not (ref ? 'Kompaun Seksyen 8') and not (ref ? 'Kompaun Seksyen 13') and not (ref ? 'Arahan Pembersihan')
+                  and not (ref ? 'Notis Seksyen 6'),
+                  'replaced enforcement options are no longer offered');
   perform test.ok(ref ? 'Pendidikan Kesihatan' and ref ? 'Rujuk Klinik Kesihatan' and ref ? 'Ambil Sampel',
                   'reference keeps single actions');
   perform test.ok(not (ref ? 'Pendidikan Kesihatan & Abate'), 'combined option with Abate removed');
@@ -37,9 +41,9 @@ begin
   r := test.visit(v_op, 1, 'No 2', '2', jsonb_build_object('field_action', 'Notis / Kad Lawatan Ditinggalkan'));
   perform test.eq((select field_action from app.visits where id = (r ->> 'visit_id')::uuid),
                   'Notis / Kad Lawatan Ditinggalkan', 'a single action is still accepted');
-  r := test.visit(v_op, 2, 'No 3', '1', jsonb_build_object('field_action', 'Pendidikan Kesihatan & Abate'));
+  r := test.visit(v_op, 2, 'No 3', '1', jsonb_build_object('field_action', 'Pendidikan Kesihatan & Abate; Kompaun Seksyen 8'));
   perform test.eq((select field_action from app.visits where id = (r ->> 'visit_id')::uuid),
-                  'Pendidikan Kesihatan & Abate', 'an action no longer listed (old outbox record) is still accepted');
+                  'Pendidikan Kesihatan & Abate; Kompaun Seksyen 8', 'actions no longer listed (old outbox record) are still accepted');
 
   perform test.raises(format('select test.visit(%L::uuid, 1, %L, %L, %L::jsonb)', v_op, 'No 4', '1',
                              jsonb_build_object('field_action', repeat('x', 401))),
