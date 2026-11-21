@@ -67,9 +67,39 @@ try {
     await admin.fill('#f_locality', 'Kg. Ujian E2E');
     await admin.fill('#f_op_date', '2026-11-20');
     await admin.fill('#f_official_phone', '05-0000000');
+    await admin.fill('#f_coordinator_name', 'Dr. Penyelaras');
+    if ((await admin.textContent('label[for="f_access_notes"]')).trim() !== 'Makluman tambahan') throw new Error('note field not labelled Makluman tambahan');
+    await admin.fill('#f_access_notes', 'Sila kurung haiwan peliharaan');
     await admin.fill('#f_team_count', '3');
     await admin.click('#opForm button[type="submit"]');
     await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
+  });
+
+  await step('community notice uses the outbreak template and a calendar date', async () => {
+    await admin.click('#btnPemakluman');
+    await admin.waitForSelector('#n_preview');
+    if (await admin.getAttribute('#n_date', 'type') !== 'date') throw new Error('notice date is not a calendar field');
+    await admin.click('[data-tpl="resident"]');
+    let text = await admin.inputValue('#n_preview');
+    for (const line of [
+      '🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD MUALLIM 🚨',
+      'Untuk makluman semua penduduk, Kg. Ujian E2E kini telah diisytiharkan sebagai KAWASAN WABAK DENGGI.',
+      '📍 Lokaliti: Kg. Ujian E2E', '📅 Tarikh: 20/11/2026 (Jumaat)',
+      'Makluman tambahan: Sila kurung haiwan peliharaan',
+      'hubungi Penyelaras PKD Muallim (Dr. Penyelaras) di talian 05-0000000.',
+      'Kerjasama erat komuniti Kg. Ujian E2E amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!'
+    ]) if (!text.includes(line)) throw new Error(`notice is missing: ${line}`);
+    // A typed digit does not change the date; the calendar value does, and the day name follows it.
+    await admin.press('#n_date', '1');
+    if (await admin.inputValue('#n_date') !== '2026-11-20') throw new Error('typing changed the date');
+    await admin.click('[role="dialog"] h3');   // the key opened the calendar: click away to close it, as a user would
+    await admin.fill('#n_date', '2026-11-22');
+    text = await admin.inputValue('#n_preview');
+    if (!text.includes('📅 Tarikh: 22/11/2026 (Ahad)')) throw new Error('day name does not follow the chosen date');
+    await admin.fill('#n_note', '');
+    if ((await admin.inputValue('#n_preview')).includes('Makluman tambahan')) throw new Error('empty Makluman tambahan still shown');
+    await admin.click('[role="dialog"] [data-close]');
+    await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
   });
 
   await step('admin adds a rostered officer linked to an account', async () => {
@@ -252,8 +282,19 @@ try {
   await step('Bahagian D verification locks field entry', async () => {
     await tab(admin, 'pasukan');
     await admin.fill('#vName', 'Dr. Pengesah Ujian');
+    const vDate = await admin.inputValue('#vDate');
+    if (await admin.getAttribute('#vDate', 'type') !== 'date' || !/^\d{4}-\d{2}-\d{2}$/.test(vDate)) throw new Error(`verification date is not a calendar date: ${vDate}`);
+    // A data refresh must not wipe what the officer has entered.
+    await tab(admin, 'dashboard');
+    await admin.evaluate(() => { const t = document.querySelector('#toastText'); if (t) t.textContent = ''; });
+    await admin.click('#btnRefresh');
+    await admin.waitForFunction(() => document.querySelector('#toastText')?.textContent.includes('Data dikemas kini'));
+    await tab(admin, 'pasukan');
+    if (await admin.inputValue('#vName') !== 'Dr. Pengesah Ujian') throw new Error('verification form lost the name after a refresh');
     await admin.click('#verifyForm button[type="submit"]');
     await admin.waitForSelector('#verifyContent >> text=Disahkan oleh Dr. Pengesah Ujian');
+    const [y, m, d] = vDate.split('-');
+    if (!(await admin.textContent('#verifyContent')).includes(`pada ${d}/${m}/${y}`)) throw new Error('verification date not recorded as DD/MM/YYYY');
     await field.reload();
     await field.waitForSelector('#appView:not(.hidden)');
     await tab(field, 'borang');

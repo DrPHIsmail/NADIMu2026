@@ -2,7 +2,7 @@
 import { sb, rpc } from './api.js';
 import { ctx, isSupervisor, isAdmin, currentOp } from './ctx.js';
 import * as outbox from './outbox.js';
-import { $, $$, esc, toast, fmtOpDate, fmtTime, relTime, mapUrl, debounce } from './util.js';
+import { $, $$, esc, toast, fmtOpDate, fmtTime, relTime, mapUrl, debounce, calendarDates } from './util.js';
 import { openModal, closeModal, modalHeader } from './modal.js';
 import * as dashboard from './views/dashboard.js';
 import * as borang from './views/borang.js';
@@ -427,6 +427,7 @@ function bindShell() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#userMenu')) $('#userMenu').classList.add('hidden');
   });
+  calendarDates();
 
   $$('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   $('#opSelect').addEventListener('change', (e) => selectOperation(e.target.value));

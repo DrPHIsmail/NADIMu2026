@@ -45,6 +45,38 @@ export function fmtOpDate(dateStr) {
   return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} (${day})`;
 }
 
+// Today's date on this device as YYYY-MM-DD (the value of a date field).
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// YYYY-MM-DD from a date field -> DD/MM/YYYY as shown on forms and reports.
+export function isoToDmy(iso) {
+  const [y, m, d] = String(iso || '').split('-');
+  return y && m && d ? `${d}/${m}/${y}` : '';
+}
+
+// Dates are picked from the calendar, never typed: a click anywhere on a date
+// field opens the calendar, and a typed key opens it instead of changing the
+// date. On phones, tapping a date field always opens the calendar.
+export function calendarDates() {
+  const open = (el) => {
+    try { el.showPicker?.(); } catch (_) { /* some browsers refuse outside a user gesture */ }
+  };
+  const dateField = (el) => el instanceof HTMLInputElement && el.type === 'date' && !el.disabled && !el.readOnly;
+  document.addEventListener('click', (e) => {
+    if (dateField(e.target)) open(e.target);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!dateField(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      open(e.target);
+    }
+  });
+}
+
 export function relTime(iso) {
   if (!iso) return '';
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));

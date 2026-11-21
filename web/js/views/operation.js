@@ -1,6 +1,9 @@
 // Operation details (create / edit / status), community notification (Fungsi A), audit trail.
 import { ctx, currentOp, isSupervisor } from '../ctx.js';
 import { $, esc, toast, copyText, fmtOpDate, fmtDateTime } from '../util.js';
+
+// District named in the community notices.
+const DISTRICT = 'Muallim';
 import { modalHeader } from '../modal.js';
 
 const S = ctx.state;
@@ -27,7 +30,7 @@ const FIELDS = [
   ['official_phone', 'Nombor telefon rasmi', 'text', 80],
   ['recipient_type', 'Kategori penerima pemakluman', 'text', 120, 'Pengerusi JPKK / Ketua Kampung'],
   ['recipient_name', 'Nama penerima / wakil komuniti', 'text', 160],
-  ['access_notes', 'Nota akses / kerjasama komuniti', 'text', 400],
+  ['access_notes', 'Makluman tambahan', 'text', 400, 'Dipaparkan dalam pemakluman komuniti (pilihan)'],
   ['referral_facilities', 'Fasiliti rujukan kecemasan (dipapar kepada penduduk)', 'text', 300],
   ['team_count', 'Bilangan pasukan', 'number'],
   ['required_staff', 'Sasaran petugas', 'number'],
@@ -99,18 +102,25 @@ function pemaklumanText(f) {
       `Lokaliti: ${f.loc}`, `Tarikh: ${f.date}`, `Masa operasi: ${f.time}`, '',
       'Pasukan PKD Muallim akan menjalankan lawatan dan saringan kesihatan berkaitan aktiviti kawalan denggi di lokaliti ini.', '',
       `Mohon bantuan pihak ${recipient} memaklumkan penduduk dan menyelaraskan akses pasukan, jika berkaitan. Penduduk boleh mendapatkan pengesahan melalui penyelaras yang dinyatakan.`,
-      ...(f.note ? ['', `Nota akses / kerjasama: ${f.note}`] : []),
+      ...(f.note ? ['', `Makluman tambahan: ${f.note}`] : []),
       '', `Penyelaras: ${f.coord}`, `No. rasmi: ${f.phone}`, '', 'Terima kasih atas kerjasama.'
     ].join('\n');
   }
+  // Edaran penduduk: PKD outbreak-locality announcement (template from PKD, 21/11/2026).
   return [
-    'Assalamualaikum dan salam sejahtera.', '', 'HEBAHAN KOMUNITI: SARINGAN KESIHATAN DENGGI (ACD) PKD MUALLIM', '',
-    'Dimaklumkan bahawa pasukan kesihatan daripada Pejabat Kesihatan Daerah Muallim akan menjalankan lawatan dari rumah ke rumah bagi saringan demam denggi dan pemeriksaan persekitaran di:', '',
-    `Lokaliti: ${f.loc}`, `Tarikh: ${f.date}`, `Masa operasi: ${f.time}`, '',
-    'Mohon kerjasama penduduk untuk memberikan laluan pemeriksaan kepada petugas kesihatan yang memakai kad pengenalan rasmi KKM. Jika anda tiada di rumah semasa lawatan, kad notis susulan berimbas QR rasmi akan ditinggalkan di premis anda.',
-    ...(f.note ? ['', `Makluman tambahan: ${f.note}`] : []),
-    '', `Sebarang pengesahan lanjut boleh hubungi Penyelaras PKD Muallim (${f.coord}) di talian ${f.phone}.`, '',
-    `Terima kasih atas kerjasama komuniti ${f.loc}.`
+    `🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD ${DISTRICT.toUpperCase()} 🚨`, '',
+    `Untuk makluman semua penduduk, ${f.loc} kini telah diisytiharkan sebagai KAWASAN WABAK DENGGI.`, '',
+    `Susulan daripada pengisytiharan ini, pasukan kesihatan dari Pejabat Kesihatan Daerah (PKD) ${DISTRICT} akan menjalankan lawatan dari rumah ke rumah bagi Saringan Demam Denggi (ACD) dan pemeriksaan persekitaran mengikut ketetapan berikut:`,
+    `📍 Lokaliti: ${f.loc}`,
+    `📅 Tarikh: ${f.date}`,
+    `⏰ Masa Operasi: ${f.time}`, '',
+    'Tindakan & Kerjasama Penduduk:', '',
+    '1. Mohon jasa baik penduduk untuk memberikan laluan pemeriksaan kepada petugas kesihatan (yang memakai pas pengenalan rasmi KKM) di premis anda.',
+    '2. Jika anda tiada di rumah semasa lawatan, Kad Notis Susulan berimbas kod QR rasmi akan ditinggalkan di premis untuk tindakan anda selanjutnya.',
+    '3. Sila luangkan masa 10 minit untuk mencari dan memusnahkan tempat pembiakan nyamuk Aedes di sekitar rumah anda.', '',
+    ...(f.note ? [`Makluman tambahan: ${f.note}`, ''] : []),
+    `Sebarang pengesahan atau pertanyaan lanjut boleh hubungi Penyelaras PKD ${DISTRICT}${f.coord ? ` (${f.coord})` : ''}${f.phone ? ` di talian ${f.phone}` : ''}.`, '',
+    `Kerjasama erat komuniti ${f.loc} amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!`
   ].join('\n');
 }
 
@@ -121,13 +131,13 @@ function openPemakluman() {
     <div class="p-5 space-y-3 text-xs">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <input id="n_loc" value="${esc(op.locality)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Lokaliti" />
-        <input id="n_date" value="${esc(fmtOpDate(op.op_date))}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Tarikh" />
+        <input id="n_date" type="date" value="${esc(op.op_date || '')}" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="Tarikh operasi (pilih dari kalendar)" />
         <input id="n_time" value="${esc(`${op.start_time || ''} hingga ${op.end_time || ''}`)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Masa operasi" />
         <input id="n_recType" value="${esc(op.recipient_type || 'Pengerusi JPKK / Ketua Kampung')}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Kategori penerima" />
         <input id="n_recName" value="${esc(op.recipient_name || '')}" placeholder="Nama penerima (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Nama penerima" />
         <input id="n_coord" value="${esc(op.coordinator_name || '')}" placeholder="Penyelaras" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Penyelaras" />
         <input id="n_phone" value="${esc(op.official_phone || '')}" placeholder="No. rasmi" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="No. telefon rasmi" />
-        <input id="n_note" value="${esc(op.access_notes || '')}" placeholder="Nota akses (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Nota akses" />
+        <input id="n_note" value="${esc(op.access_notes || '')}" placeholder="Makluman tambahan (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Makluman tambahan" />
       </div>
       <div class="flex gap-2">
         <button type="button" data-tpl="leader" class="tpl px-3 py-1.5 rounded-lg font-bold">1. Pemimpin komuniti / JPKK / JMB</button>
@@ -139,6 +149,7 @@ function openPemakluman() {
     </div>`, { wide: true });
   const gen = () => {
     const f = Object.fromEntries(['loc', 'date', 'time', 'recType', 'recName', 'coord', 'phone', 'note'].map((k) => [k, dlg.querySelector(`#n_${k}`).value.trim()]));
+    f.date = fmtOpDate(f.date);   // 21/11/2026 (Sabtu): the day name always matches the date
     dlg.querySelector('#n_preview').value = pemaklumanText(f);
     dlg.querySelectorAll('.tpl').forEach((b) => {
       b.className = `tpl px-3 py-1.5 rounded-lg font-bold ${b.dataset.tpl === template ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700'}`;

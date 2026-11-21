@@ -1,6 +1,6 @@
 // Tab 4: computed results per team, bulk entry from paper forms, Bahagian D verification.
 import { ctx, kpi, currentOp, opLocked, isSupervisor, isAdmin, teamCount } from '../ctx.js';
-import { $, esc, uuid, toast, num, fmtDateTime } from '../util.js';
+import { $, esc, uuid, toast, num, fmtDateTime, todayIso, isoToDmy } from '../util.js';
 
 const S = ctx.state;
 let activeTeam = 1;
@@ -124,16 +124,27 @@ function renderVerify() {
     return;
   }
   const t = kpi()?.totals || {};
+  const summary = `Akan dibekukan: ${t.lokaliti || 0} premis, ${t.dilawati || 0} dilawati (${t.liputan_pct ?? '-'}%), ${t.penduduk || 0} penduduk, ${t.bergejala || 0} bergejala, ${t.rujukan || 0} rujukan.`;
+  // Data refreshes every few seconds during an operation: keep what the officer
+  // has entered and only update the totals, unless the operation changed.
+  const form = $('#verifyForm');
+  if (form && form.dataset.op === op.id) {
+    $('#verifySummary').textContent = summary;
+    return;
+  }
   $('#verifyContent').innerHTML = `
-    <form id="verifyForm" class="space-y-3">
+    <form id="verifyForm" data-op="${esc(op.id)}" class="space-y-3">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <input id="vName" type="text" required minlength="3" maxlength="120" placeholder="Nama pegawai pengesah" value="${esc(op.coordinator_name || '')}" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <select id="vRole" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-          <option>Pegawai Epidemiologi (Peg Epid)</option><option>Pegawai Kesihatan Persekitaran (PKP)</option><option>Penolong Pegawai Kesihatan Persekitaran (PPKP)</option>
-        </select>
-        <input id="vDate" type="text" maxlength="20" placeholder="DD/MM/YYYY" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Nama pegawai pengesah</span>
+          <input id="vName" type="text" required minlength="3" maxlength="120" placeholder="Nama pegawai pengesah" value="${esc(op.coordinator_name || '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+        <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Jawatan</span>
+          <select id="vRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option>Pegawai Epidemiologi (Peg Epid)</option><option>Pegawai Kesihatan Persekitaran (PKP)</option><option>Penolong Pegawai Kesihatan Persekitaran (PPKP)</option>
+          </select></label>
+        <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Tarikh pengesahan (pilih dari kalendar)</span>
+          <input id="vDate" type="date" required value="${todayIso()}" max="${todayIso()}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></label>
       </div>
-      <p class="text-xs text-slate-600">Akan dibekukan: ${t.lokaliti || 0} premis, ${t.dilawati || 0} dilawati (${t.liputan_pct ?? '-'}%), ${t.penduduk || 0} penduduk, ${t.bergejala || 0} bergejala, ${t.rujukan || 0} rujukan.</p>
+      <p id="verifySummary" class="text-xs text-slate-600">${esc(summary)}</p>
       <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">Sahkan Rumusan Operasi ACD</button>
     </form>`;
 }
@@ -145,7 +156,7 @@ async function verify(e) {
   try {
     await ctx.call('verify_operation', {
       p_operation_id: S.opId, p_officer_name: $('#vName').value.trim(), p_officer_role: $('#vRole').value,
-      p_verified_date: $('#vDate').value.trim() || null
+      p_verified_date: isoToDmy($('#vDate').value) || null
     });
     toast('Operasi disahkan. Angka rasmi telah dibekukan.');
     ctx.refresh();
