@@ -8,9 +8,9 @@ window.NADIMU_CONFIG = {
   // Base URL printed in QR codes. Leave null to use the site this page is served from.
   portalBaseUrl: null,
   // Look of the app. To switch, change this one word, then commit (GitHub
-  // checks and publishes it): 'rujukan' (Musemind style), 'lapangan' (field
+  // checks and publishes it): 'lapangan' (field style), 'rujukan' (Musemind
   // style) or 'asal' (the original look). Preview without changing it: add
-  // ?tema=lapangan to the app's address. See docs/DEPLOY.md, "Tukar tema".
-  theme: 'rujukan',
-  appVersion: '1.1.0'
+  // ?tema=rujukan to the app's address. See docs/DEPLOY.md, "Tukar tema".
+  theme: 'lapangan',
+  appVersion: '1.2.0'
 };

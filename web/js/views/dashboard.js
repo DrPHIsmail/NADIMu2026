@@ -226,8 +226,14 @@ function renderSymptomatic() {
           ${v.head_name || v.patient_note ? ` · ${esc(v.patient_note || v.head_name)}${v.head_phone ? ` (${esc(v.head_phone)})` : ''}` : ''}</p>
         <div class="flex flex-wrap gap-1 mt-1">${[...v.symptoms, ...v.warning_signs].map((s) => `<span class="text-[10px] bg-white border border-rose-200 text-rose-800 px-2 py-0.5 rounded-md">${esc(s)}</span>`).join('')}</div>
       </div>
-      <span class="text-xs font-bold text-purple-800 bg-purple-100 px-2.5 py-1 rounded-lg shrink-0">${esc(v.field_action || '-')}</span>
+      <div class="flex flex-wrap gap-1 sm:justify-end sm:max-w-[45%]">${actionTags(v.field_action)}</div>
     </div>`).join('') : '<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">Tiada kes bergejala direkodkan.</div>';
+}
+
+// A visit can carry several field actions, stored as one text separated by "; ".
+function actionTags(text) {
+  const list = String(text || '').split(';').map((a) => a.trim()).filter(Boolean);
+  return (list.length ? list : ['-']).map((a) => `<span class="text-xs font-bold text-purple-800 bg-purple-100 px-2.5 py-1 rounded-lg">${esc(a)}</span>`).join('');
 }
 
 // WhatsApp summary report. It holds only operation totals (no names, phone

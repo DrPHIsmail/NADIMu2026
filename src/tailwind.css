@@ -54,10 +54,10 @@ summary::-webkit-details-marker { display: none; }
   /* Visit status keypad: bigger keys, and Kod 1 (the most common) across the full width. */
   .status-btn { min-height: 52px; font-size: 14px !important; }
   #statusButtons .status-btn[data-status='1'] { grid-column: 1 / -1; }
-  .premise-mode, #btnGps, #btnGpsClear, #symptomChips button, #warningChips button { font-size: 14px !important; }
+  #btnGps, #btnGpsClear, #symptomChips button, #warningChips button { font-size: 14px !important; }
 
-  /* The save buttons stay within reach while the long form scrolls,
-     sitting just above the bottom navigation. */
+  /* The step buttons (Seterusnya / Kembali / Simpan) stay within reach while
+     a long part of the form scrolls, sitting just above the bottom navigation. */
   .form-actions {
     position: sticky; bottom: 3.5rem; z-index: 20;
     margin: 0 -1rem; padding: 0.75rem 1rem;

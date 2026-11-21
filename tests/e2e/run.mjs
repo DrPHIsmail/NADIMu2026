@@ -88,29 +88,56 @@ try {
   await step('field officer records a symptomatic household on a phone', async () => {
     await login(field, 'petugas1@local.test');
     await tab(field, 'borang');
+    // Bahagian A cannot be left without an address
+    await field.click('#btnStepNext');
+    await field.waitForSelector('#formError:not(.hidden) >> text=alamat');
+    if (!(await field.isVisible('#stepA'))) throw new Error('left Bahagian A without an address');
     await field.fill('#inpAddress', 'No 5 Jalan Ujian');
+    // Enter closes the keyboard: it neither moves on nor saves
+    await field.press('#inpAddress', 'Enter');
+    await field.waitForTimeout(300);
+    if (!(await field.isVisible('#stepA')) || await field.isVisible('#btnSaveVisit')) throw new Error('Enter moved the form on');
     await field.click('.status-btn[data-status="1"]');
+    await field.click('#btnStepNext');
+    await field.waitForSelector('#stepB:not(.hidden)');
+    if (!/No 5 Jalan Ujian/.test(await field.textContent('#stepSummary'))) throw new Error('Bahagian B does not name the premise');
     await field.fill('#inpOccupants', '4');
     await field.click('#symptomChips [data-code="Demam panas mengejut"]');
     await field.fill('#inpRef', '1');
     await field.fill('#inpHeadName', 'Ahmad');
     await field.fill('#inpHeadPhone', '0123456789');
+    await field.click('#btnStepNext');
+    await field.waitForSelector('#stepC:not(.hidden)');
+    // Several field actions: the status default, the referral made in Bahagian B, plus two more
+    const ticked = await field.$$eval('#actionChips input:checked', (xs) => xs.map((x) => x.value));
+    if (ticked.join('|') !== 'Pendidikan Kesihatan|Rujuk Klinik Kesihatan') throw new Error(`actions ticked on arrival: ${ticked}`);
+    await field.check('#actionChips input[value="Arahan Pembersihan"]');
+    await field.check('#actionChips input[value="Kompaun Seksyen 8"]');
     await field.click('#btnSaveVisit');
     const t = await toastText(field);
     if (!/PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
     await field.waitForSelector('#visitTableBody >> text=No 5 Jalan Ujian');
+    if (!(await field.isVisible('#stepA'))) throw new Error('form did not return to Bahagian A after saving');
   });
 
   await step('supervisor dashboard updates by itself (no click)', async () => {
     await admin.waitForFunction(() => document.querySelector('#kpiRatio')?.textContent.includes('(1 / 1 premis)'), null, { timeout: 30000 });
     const symp = await admin.textContent('#kpiCards');
     if (!/Kes bergejala dikesan\s*1\s*orang/.test(symp.replace(/\s+/g, ' '))) throw new Error(`symptomatic not shown: ${symp}`);
+    const acts = await admin.$$eval('#sympList .bg-purple-100', (xs) => xs.map((x) => x.textContent.trim()));
+    if (acts.join('|') !== 'Pendidikan Kesihatan|Rujuk Klinik Kesihatan|Arahan Pembersihan|Kompaun Seksyen 8') {
+      throw new Error(`field actions on the dashboard: ${acts}`);
+    }
   });
 
   let portal;
   await step('locked house -> QR issued by the server -> resident portal reports a warning sign', async () => {
     await field.fill('#inpAddress', 'No 7 Jalan Ujian');
     await field.click('.status-btn[data-status="2"]');
+    await field.click('#btnStepNext');
+    // Kod 2: no household screening, straight to Bahagian C
+    await field.waitForSelector('#stepC:not(.hidden)');
+    if (!(await field.isDisabled('#formSteps [data-step="B"]'))) throw new Error('Bahagian B offered for a locked house');
     await field.click('#btnSaveVisitQr');
     await field.waitForSelector('#qrBox svg');
     const heading = await field.textContent('[role="dialog"] h3');
@@ -160,8 +187,11 @@ try {
     await field.waitForSelector('#dupBox:not(.hidden) >> text=PRM-E2E-001');
     await field.click('#dupBox [data-use]');
     await field.waitForSelector('#pickedPremise:not(.hidden)');
+    if (await field.inputValue('#inpPremiseMode') !== 'existing') throw new Error('visit type not switched to Lawatan semula');
     await field.click('.status-btn[data-status="1"]');
+    await field.click('#btnStepNext');
     await field.fill('#inpOccupants', '5');
+    await field.click('#btnStepNext');
     await field.click('#btnSaveVisit');
     const t = await toastText(field);
     if (!/Lawatan semula disimpan: PRM-E2E-001/.test(t)) throw new Error(`unexpected toast: ${t}`);
@@ -171,6 +201,7 @@ try {
     await fieldCtx.setOffline(true);
     await field.fill('#inpAddress', 'No 9 Jalan Ujian');
     await field.click('.status-btn[data-status="2"]');
+    await field.click('#btnStepNext');
     await field.click('#btnSaveVisit');
     const t = await toastText(field);
     if (!/Tiada talian/.test(t)) throw new Error(`unexpected toast: ${t}`);

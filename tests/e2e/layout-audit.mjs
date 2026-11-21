@@ -278,21 +278,41 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
     await page.mouse.click(5, vp.h - 120);
   } catch (e) { errors.push(`${theme} ${vp.w} user-menu: ${e.message.split('\n')[0]}`); }
 
-  // Borang: new premise, Kod 1 (household section visible), then existing-premise picker
+  // Borang, one part at a time: A with Kod 1, then B and C; Kod 2 (B not
+  // needed, C has the extra QR button); then the existing-premise picker.
   await tab(page, 'borang');
   await page.click('.status-btn[data-status="1"]');
-  await check(page, vp, 'borang-kod1', null, 'borang');
-  await check(page, vp, 'borang-save-bar', '.form-actions', null);
+  await check(page, vp, 'borang-a', null, 'borang-a');
+  await check(page, vp, 'borang-bar-a', '.form-actions', null);
   if (phone) {
     await page.click('#btnGpsManual');
     await check(page, vp, 'borang-gps-manual', '#gpsManualGrid', null);
     await page.click('#btnGpsManual');
   }
-  await page.click('.premise-mode[data-mode="existing"]');
+  try {
+    await page.fill('#inpAddress', 'Audit Susun Atur 1');
+    await page.click('#btnStepNext');
+    await page.waitForSelector('#stepB:not(.hidden)', { timeout: 5000 });
+    await check(page, vp, 'borang-b', null, 'borang-b');
+    await check(page, vp, 'borang-bar-b', '.form-actions', null);
+    await page.click('#btnStepNext');
+    await page.waitForSelector('#stepC:not(.hidden)', { timeout: 5000 });
+    await check(page, vp, 'borang-c', null, 'borang-c');
+    await check(page, vp, 'borang-bar-c', '.form-actions', null);
+    await page.click('#formSteps [data-step="A"]');
+    await page.click('.status-btn[data-status="2"]');
+    await page.click('#btnStepNext');
+    await page.waitForSelector('#stepC:not(.hidden)', { timeout: 5000 });
+    await check(page, vp, 'borang-c-kod2', null, 'borang-c-kod2');
+    await check(page, vp, 'borang-bar-c-kod2', '.form-actions', null);
+    await page.click('#btnStepBack');
+    await page.waitForSelector('#stepA:not(.hidden)', { timeout: 5000 });
+  } catch (e) { errors.push(`${theme} ${vp.w}x${vp.h} borang steps: ${e.message.split('\n')[0]}`); }
+  await page.selectOption('#inpPremiseMode', 'existing');
   await page.fill('#inpPremiseSearch', 'Demo');
   await page.waitForTimeout(300);
   await check(page, vp, 'borang-existing', null, 'borang-existing');
-  await page.click('.premise-mode[data-mode="new"]');
+  await page.click('#btnResetForm');
 
   await modal(page, vp, 'modal-batch-print', () => page.click('#btnOpenBatch'), 'modal-batch');
   await modal(page, vp, 'modal-notice-qr', () => page.locator('#visitTableBody [data-action="qr"]').first().click(), 'modal-qr');

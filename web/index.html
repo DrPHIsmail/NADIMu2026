@@ -225,89 +225,110 @@
         <div id="lockedNotice" class="hidden p-3 rounded-xl bg-slate-800 text-white text-xs font-semibold">Operasi ini telah disahkan (Bahagian D) dan dikunci. Rekod lawatan baharu tidak dibenarkan.</div>
 
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
-            <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-800">Borang Lapangan (Lampiran 1)</span>
-              <h2 id="visitFormTitle" class="text-base font-extrabold text-slate-900">Rekod Lawatan Premis</h2>
-            </div>
-            <button id="btnOpenBatch" type="button" class="text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl">Cetak Kad QR A4 / Stok Kad</button>
+          <div class="border-b border-slate-100 pb-3 mb-3">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-800">Borang Lapangan (Lampiran 1)</span>
+            <h2 id="visitFormTitle" class="text-base font-extrabold text-slate-900">Rekod Lawatan Premis</h2>
           </div>
 
           <form id="visitForm" class="space-y-4" novalidate>
-            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Jenis premis">
-              <button type="button" data-mode="new" class="premise-mode px-3 py-2 rounded-xl text-xs font-bold border">Premis baharu</button>
-              <button type="button" data-mode="existing" class="premise-mode px-3 py-2 rounded-xl text-xs font-bold border">Premis sedia ada (lawatan semula)</button>
-            </div>
+            <!-- One part at a time: A premise and status, B household screening (Kod 1 only), C environment and actions -->
+            <ol id="formSteps" class="grid grid-cols-3 gap-1.5 scroll-mt-20 md:scroll-mt-32" aria-label="Bahagian borang">
+              <li class="min-w-0"><button type="button" data-step="A" class="form-step w-full flex flex-col items-center justify-center px-1 py-1.5 rounded-xl border text-center"><span class="text-[11px] font-bold leading-tight">Bahagian A</span><span class="step-name text-sm font-extrabold leading-tight">Premis</span></button></li>
+              <li class="min-w-0"><button type="button" data-step="B" class="form-step w-full flex flex-col items-center justify-center px-1 py-1.5 rounded-xl border text-center"><span class="text-[11px] font-bold leading-tight">Bahagian B</span><span class="step-name text-sm font-extrabold leading-tight">Saringan</span></button></li>
+              <li class="min-w-0"><button type="button" data-step="C" class="form-step w-full flex flex-col items-center justify-center px-1 py-1.5 rounded-xl border text-center"><span class="text-[11px] font-bold leading-tight">Bahagian C</span><span class="step-name text-sm font-extrabold leading-tight">Tindakan</span></button></li>
+            </ol>
+            <p id="stepSummary" class="hidden px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"></p>
 
-            <div id="newPremiseBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label for="inpAddress" class="block text-xs font-bold text-slate-700 mb-1">Alamat / No. Rumah / Unit / Lorong *</label>
-                <input id="inpAddress" type="text" maxlength="200" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: No 35, Jalan Ketoyong" autocomplete="off" />
-                <div id="dupBox" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2"></div>
-              </div>
+            <!-- ===== Bahagian A: premise and visit status ===== -->
+            <div id="stepA" class="space-y-4">
+              <h3 class="step-title text-sm font-extrabold text-slate-900 focus:outline-none" tabindex="-1">Bahagian A: Premis & Status Lawatan</h3>
               <div>
-                <label for="inpTeam" class="block text-xs font-bold text-slate-700 mb-1">Pasukan *</label>
-                <select id="inpTeam" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold"></select>
+                <label for="inpPremiseMode" class="block text-xs font-bold text-slate-700 mb-1">Jenis lawatan</label>
+                <select id="inpPremiseMode" class="w-full sm:w-96 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold">
+                  <option value="new">Premis baharu (lawatan pertama)</option>
+                  <option value="existing">Lawatan semula (premis sedia ada)</option>
+                </select>
               </div>
-            </div>
 
-            <div id="existingPremiseBox" class="hidden space-y-2">
-              <label for="inpPremiseSearch" class="block text-xs font-bold text-slate-700">Cari premis (alamat atau kod)</label>
-              <input id="inpPremiseSearch" type="search" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Taip alamat atau PRM-…" autocomplete="off" />
-              <div id="premisePickList" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
-              <div id="pickedPremise" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950"></div>
-            </div>
-
-            <div>
-              <span class="block text-xs font-bold text-slate-700 mb-1.5">Status Lawatan (Kod Lampiran 1) *</span>
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="statusButtons">
-                <button type="button" data-status="1" class="status-btn py-2 rounded-xl text-xs font-bold border">1 - Dilawati</button>
-                <button type="button" data-status="2" class="status-btn py-2 rounded-xl text-xs font-bold border">2 - Berkunci</button>
-                <button type="button" data-status="3" class="status-btn py-2 rounded-xl text-xs font-bold border">3 - Kosong</button>
-                <button type="button" data-status="4" class="status-btn py-2 rounded-xl text-xs font-bold border">4 - Enggan</button>
-                <button type="button" data-status="6" class="status-btn py-2 rounded-xl text-xs font-bold border">6 - Tanah/Lot Kosong</button>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1.5">Kod 2: notis QR & susulan 24 jam · Kod 4: susulan penyelia/PPKP · Kod 6: tiada QR penduduk.</p>
-            </div>
-
-            <!-- GPS -->
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-800">Koordinat Premis <span class="font-normal text-slate-500">(lokasi peranti tidak membuktikan petugas di pintu rumah; sahkan nombor rumah)</span></span>
-                <div class="flex gap-2">
-                  <button id="btnGps" type="button" class="text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-lg">Rekod Lokasi Semasa</button>
-                  <button id="btnGpsClear" type="button" class="text-xs font-bold bg-white border border-slate-300 px-3 py-1.5 rounded-lg">Kosongkan</button>
+              <div id="newPremiseBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label for="inpAddress" class="block text-xs font-bold text-slate-700 mb-1">Alamat / No. Rumah / Unit / Lorong *</label>
+                  <input id="inpAddress" type="text" maxlength="200" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: No 35, Jalan Ketoyong" autocomplete="off" enterkeyhint="done" />
+                  <div id="dupBox" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2"></div>
+                </div>
+                <div>
+                  <label for="inpTeam" class="block text-xs font-bold text-slate-700 mb-1">Pasukan *</label>
+                  <select id="inpTeam" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold"></select>
                 </div>
               </div>
-              <div id="gpsManualGrid" class="hidden md:grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <input id="inpLat" type="number" step="any" inputmode="decimal" placeholder="Latitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Latitud" />
-                <input id="inpLng" type="number" step="any" inputmode="decimal" placeholder="Longitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Longitud" />
-                <input id="inpAcc" type="text" readonly placeholder="Ketepatan (m)" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Ketepatan" />
-                <input id="inpLocSrc" type="text" readonly placeholder="Sumber" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Sumber lokasi" />
+
+              <div id="existingPremiseBox" class="hidden space-y-2">
+                <label for="inpPremiseSearch" class="block text-xs font-bold text-slate-700">Cari premis (alamat atau kod)</label>
+                <input id="inpPremiseSearch" type="search" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Taip alamat atau PRM-…" autocomplete="off" enterkeyhint="search" />
+                <div id="premisePickList" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
+                <div id="pickedPremise" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950"></div>
               </div>
-              <p id="gpsMsg" class="text-[11px] text-slate-600">Tekan "Rekod Lokasi Semasa" atau masukkan koordinat secara manual.</p>
-              <button id="btnGpsManual" type="button" class="md:hidden text-xs font-bold text-teal-800 underline">Isi koordinat secara manual</button>
+
+              <div>
+                <span class="block text-xs font-bold text-slate-700 mb-1.5">Status Lawatan (Kod Lampiran 1) *</span>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="statusButtons">
+                  <button type="button" data-status="1" class="status-btn py-2 rounded-xl text-xs font-bold border">1 - Dilawati</button>
+                  <button type="button" data-status="2" class="status-btn py-2 rounded-xl text-xs font-bold border">2 - Berkunci</button>
+                  <button type="button" data-status="3" class="status-btn py-2 rounded-xl text-xs font-bold border">3 - Kosong</button>
+                  <button type="button" data-status="4" class="status-btn py-2 rounded-xl text-xs font-bold border">4 - Enggan</button>
+                  <button type="button" data-status="6" class="status-btn py-2 rounded-xl text-xs font-bold border">6 - Tanah/Lot Kosong</button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">Kod 1 terus ke saringan gejala (Bahagian B). Kod lain terus ke Bahagian C. Kod 2: notis QR & susulan 24 jam · Kod 4: susulan penyelia/PPKP · Kod 6: tiada QR penduduk.</p>
+              </div>
+
+              <div id="nonVisitedBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
+                <p><strong>Premis tidak dilawati:</strong> saringan penghuni dan gejala tidak direkod. Isi wakil jika ada (pilihan).</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="inpRepName" type="text" maxlength="120" placeholder="Nama wakil (pilihan)" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" aria-label="Nama wakil" enterkeyhint="done" />
+                  <input id="inpRepPhone" type="tel" maxlength="40" placeholder="No. telefon wakil (pilihan)" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" aria-label="No. telefon wakil" enterkeyhint="done" />
+                </div>
+              </div>
+
+              <!-- GPS -->
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-800">Koordinat Premis <span class="font-normal text-slate-500">(lokasi peranti tidak membuktikan petugas di pintu rumah; sahkan nombor rumah)</span></span>
+                  <div class="flex gap-2">
+                    <button id="btnGps" type="button" class="text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-lg">Rekod Lokasi Semasa</button>
+                    <button id="btnGpsClear" type="button" class="text-xs font-bold bg-white border border-slate-300 px-3 py-1.5 rounded-lg">Kosongkan</button>
+                  </div>
+                </div>
+                <div id="gpsManualGrid" class="hidden md:grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <input id="inpLat" type="number" step="any" inputmode="decimal" placeholder="Latitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Latitud" />
+                  <input id="inpLng" type="number" step="any" inputmode="decimal" placeholder="Longitud" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono" aria-label="Longitud" />
+                  <input id="inpAcc" type="text" readonly placeholder="Ketepatan (m)" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Ketepatan" />
+                  <input id="inpLocSrc" type="text" readonly placeholder="Sumber" class="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs" aria-label="Sumber lokasi" />
+                </div>
+                <p id="gpsMsg" class="text-[11px] text-slate-600">Tekan "Rekod Lokasi Semasa" atau masukkan koordinat secara manual.</p>
+                <button id="btnGpsManual" type="button" class="md:hidden text-xs font-bold text-teal-800 underline">Isi koordinat secara manual</button>
+              </div>
             </div>
 
-            <!-- Household & symptoms (Kod 1 only) -->
-            <div id="householdBox" class="space-y-3">
+            <!-- ===== Bahagian B: household and symptom screening (Kod 1 only) ===== -->
+            <div id="stepB" class="hidden space-y-3">
+              <h3 class="step-title text-sm font-extrabold text-slate-900 focus:outline-none" tabindex="-1">Bahagian B: Isi Rumah & Saringan Gejala</h3>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label for="inpOccupants" class="block text-xs font-bold text-slate-700 mb-1">Bil. Penghuni Diperiksa</label>
-                  <input id="inpOccupants" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold" />
+                  <input id="inpOccupants" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold" enterkeyhint="done" />
                 </div>
                 <div>
                   <label for="inpHeadName" class="block text-xs font-bold text-slate-700 mb-1">Nama Ketua Rumah / Wakil</label>
-                  <input id="inpHeadName" type="text" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" autocomplete="off" />
+                  <input id="inpHeadName" type="text" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" autocomplete="off" enterkeyhint="done" />
                 </div>
                 <div>
                   <label for="inpHeadPhone" class="block text-xs font-bold text-slate-700 mb-1">No. Telefon</label>
-                  <input id="inpHeadPhone" type="tel" maxlength="40" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" autocomplete="off" />
+                  <input id="inpHeadPhone" type="tel" maxlength="40" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" autocomplete="off" enterkeyhint="done" />
                 </div>
               </div>
 
               <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200 space-y-3">
-                <span class="block text-xs font-extrabold text-rose-900 uppercase">Bahagian B: Saringan Gejala Denggi</span>
+                <span class="block text-xs font-extrabold text-rose-900 uppercase">Saringan Gejala Denggi</span>
                 <div>
                   <span class="block text-[11px] font-bold text-rose-950 mb-1">Gejala dikesan:</span>
                   <div class="flex flex-wrap gap-1.5" id="symptomChips"></div>
@@ -320,54 +341,51 @@
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label for="inpSymp" class="block text-[11px] font-bold text-rose-950 mb-1">Bil. Bergejala</label>
-                    <input id="inpSymp" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" />
+                    <input id="inpSymp" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" enterkeyhint="done" />
                   </div>
                   <div>
                     <label for="inpRef" class="block text-[11px] font-bold text-rose-950 mb-1">Bil. Dirujuk</label>
-                    <input id="inpRef" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" />
+                    <input id="inpRef" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" enterkeyhint="done" />
                   </div>
                   <div>
                     <label for="inpSamp" class="block text-[11px] font-bold text-rose-950 mb-1">Bil. Sampel</label>
-                    <input id="inpSamp" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" />
+                    <input id="inpSamp" type="number" min="0" max="60" value="0" inputmode="numeric" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm font-bold" enterkeyhint="done" />
                   </div>
                 </div>
                 <div>
                   <label for="inpPatientNote" class="block text-[11px] font-bold text-rose-950 mb-1">Catatan kes bergejala (nama/no. tel pesakit, rujukan)</label>
-                  <input id="inpPatientNote" type="text" maxlength="300" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" />
-                </div>
-              </div>
-            </div>
-            <div id="nonVisitedBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
-              <p><strong>Premis tidak dilawati:</strong> saringan penghuni dan gejala tidak direkod. Isi wakil jika ada (pilihan).</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input id="inpRepName" type="text" maxlength="120" placeholder="Nama wakil (pilihan)" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" />
-                <input id="inpRepPhone" type="tel" maxlength="40" placeholder="No. telefon wakil (pilihan)" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" />
-              </div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-3">
-              <span class="block text-xs font-extrabold text-teal-900 uppercase">Bahagian C: Persekitaran & Tindakan</span>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-semibold text-slate-800">
-                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Takungan berpotensi Aedes</span><input id="chkBreeding" type="checkbox" class="w-5 h-5 accent-rose-600" /></label>
-                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Tindakan Abate</span><input id="chkAbate" type="checkbox" class="w-5 h-5 accent-teal-700" /></label>
-                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Risalah diedarkan</span><input id="chkPamphlet" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="inpAction" class="block text-xs font-bold text-slate-700 mb-1">Tindakan Lapangan</label>
-                  <select id="inpAction" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></select>
-                </div>
-                <div>
-                  <label for="inpStock" class="block text-xs font-bold text-slate-700 mb-1">Pautkan kad stok pra-cetak (pilihan)</label>
-                  <select id="inpStock" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></select>
+                  <input id="inpPatientNote" type="text" maxlength="300" class="w-full rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-xs" autocomplete="off" enterkeyhint="done" />
                 </div>
               </div>
             </div>
 
-            <div id="formError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900"></div>
+            <!-- ===== Bahagian C: environment and field actions ===== -->
+            <div id="stepC" class="hidden space-y-4">
+              <h3 class="step-title text-sm font-extrabold text-slate-900 focus:outline-none" tabindex="-1">Bahagian C: Persekitaran & Tindakan</h3>
+              <div role="group" aria-labelledby="envLabel">
+                <span id="envLabel" class="block text-xs font-bold text-slate-700 mb-1.5">Pemeriksaan persekitaran</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-semibold text-slate-800">
+                  <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Takungan berpotensi Aedes</span><input id="chkBreeding" type="checkbox" class="w-5 h-5 accent-rose-600" /></label>
+                  <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Tindakan Abate</span><input id="chkAbate" type="checkbox" class="w-5 h-5 accent-teal-700" /></label>
+                  <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-teal-200"><span>Risalah diedarkan</span><input id="chkPamphlet" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label>
+                </div>
+              </div>
+              <div role="group" aria-labelledby="actionsLabel">
+                <span id="actionsLabel" class="block text-xs font-bold text-slate-700 mb-1.5">Tindakan Lapangan * <span class="font-normal text-slate-500">(tandakan semua yang dibuat)</span></span>
+                <div id="actionChips" class="flex flex-wrap gap-2"></div>
+              </div>
+              <div>
+                <label for="inpStock" class="block text-xs font-bold text-slate-700 mb-1">Pautkan kad stok pra-cetak (pilihan)</label>
+                <select id="inpStock" class="w-full sm:w-96 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></select>
+              </div>
+            </div>
+
+            <div id="formError" class="hidden scroll-mb-44 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900" role="alert"></div>
             <div class="form-actions flex gap-2">
-              <button id="btnSaveVisit" type="submit" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-xl text-sm"><span class="sm:hidden">Simpan lawatan</span><span class="hidden sm:inline">Simpan Rekod Lawatan</span></button>
-              <button id="btnSaveVisitQr" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 rounded-xl text-sm"><span class="sm:hidden">Simpan + QR</span><span class="hidden sm:inline">Simpan & Jana QR Susulan</span></button>
+              <button id="btnStepBack" type="button" class="hidden shrink-0 bg-white border border-slate-300 text-slate-800 font-bold px-3 py-3 rounded-xl text-sm whitespace-nowrap"><span aria-hidden="true">‹ </span>Kembali</button>
+              <button id="btnStepNext" type="button" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3 py-3 rounded-xl text-sm whitespace-nowrap">Seterusnya<span aria-hidden="true"> ›</span></button>
+              <button id="btnSaveVisit" type="submit" class="hidden flex-auto min-w-0 bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-2 py-3 rounded-xl text-sm whitespace-nowrap"><span class="sm:hidden">Simpan</span><span class="hidden sm:inline">Simpan Rekod Lawatan</span></button>
+              <button id="btnSaveVisitQr" type="button" class="hidden flex-auto min-w-0 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-2 py-3 rounded-xl text-sm whitespace-nowrap"><span class="sm:hidden">Simpan + QR</span><span class="hidden sm:inline">Simpan & Jana QR Susulan</span></button>
             </div>
             <div class="flex justify-end">
               <button id="btnResetForm" type="button" class="bg-white border border-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Kosongkan borang</button>
@@ -377,9 +395,12 @@
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">Rekod Lawatan (Lampiran 1)</h3>
-              <p id="visitListSubtitle" class="text-xs text-slate-500"></p>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800">Rekod Lawatan (Lampiran 1)</h3>
+                <p id="visitListSubtitle" class="text-xs text-slate-500"></p>
+              </div>
+              <button id="btnOpenBatch" type="button" class="shrink-0 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 px-3 py-2 rounded-xl">Cetak Kad QR A4</button>
             </div>
             <div class="flex flex-wrap gap-2">
               <input id="visitSearch" type="search" placeholder="Cari alamat / kod / nama" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />

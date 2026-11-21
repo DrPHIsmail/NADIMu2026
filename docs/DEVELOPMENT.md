@@ -31,7 +31,7 @@ Skrip menggunakan `PGHOST=/tmp PGPORT=54329 PGUSER=postgres` secara lalai. Tukar
 | `scripts/db-test.sh --migrate-only` | Pasang sahaja (tanpa ujian) |
 | `npm run test:load` | Selepas `--migrate-only`: pgbench, 10 klien serentak, lawatan baharu + ulangan ID yang sama. Menyemak tiada premis yatim, kod berganda atau pendua tidak ditanda. |
 | `npm run dev` | Pelayan dev di `http://127.0.0.1:8787`, meniru Auth + RPC Supabase atas `nadimu_dev`. Pengguna tempatan: `admin@local.test` / `Admin-12345`, `penyelia@local.test` / `Penyelia-12345`, `petugas1@local.test` & `petugas2@local.test` / `Petugas-12345`. Realtime tidak ditiru, jadi app menggunakan kemas kini berkala 20 s. |
-| `npm run test:e2e` | Playwright: 13 senario dua pengguna atas pelayan dev (`nadimu_e2e`) |
+| `npm run test:e2e` | Playwright: 15 senario dua pengguna atas pelayan dev (`nadimu_e2e`) |
 | `npm run test:layout` | Audit susun atur: setiap tab, dialog dan portal pada 360/375/390/768/1280 px, untuk setiap tema (asal, rujukan, lapangan). Gagal jika ada skrol mendatar, elemen keluar skrin, teks/pilihan terpotong, elemen bertindih atau lencana terbalut. Pada lebar telefon (< 768 px) juga gagal jika butang/medan < 44 × 44 px, teks medan < 16 px (iOS mengezum bila disentuh) atau teks < 12 px. Bar yang melekat di bawah skrin (bar Simpan, nav bawah) disemak berasingan. `LAYOUT_SHOTS=1` menyimpan tangkapan skrin. |
 | `npm run build:css` | Jana pemboleh ubah tema (`scripts/build-themes.mjs`, termasuk semakan kontras), kemudian kompil Tailwind ke `web/assets/app.css`. Jalankan selepas mengubah kelas dalam HTML/JS atau tema, dan commit hasilnya. |
 
@@ -51,7 +51,7 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
    - fungsi baca: `SECURITY INVOKER`.
 4. Pasang ke Supabase dengan salah satu cara:
    - `supabase link --project-ref ixgsinijcbzwnahocupt` kemudian `supabase db push`. Versi diambil dari nama fail.
-   - Dashboard SQL Editor / MCP `apply_migration`. Supabase akan merekod versi berdasarkan masa pemasangan; **namakan semula fail repo** supaya sepadan (`select version, name from supabase_migrations.schema_migrations`), seperti yang dibuat untuk lima migrasi pertama.
+   - Dashboard SQL Editor / MCP `apply_migration`. Supabase akan merekod versi berdasarkan masa pemasangan; **namakan semula fail repo** supaya sepadan (`select version, name from supabase_migrations.schema_migrations`), seperti yang dibuat untuk semua migrasi setakat ini.
 5. Selepas memasang, semak **Security Advisor** dan **Performance Advisor**. Amaran yang diterima disenaraikan dalam [SECURITY.md](SECURITY.md).
 6. Jika takrif indikator atau peraturan susulan berubah, naikkan versi (`CALC_V2`, `RULE_V2_…`) dan kemas kini dokumen berkaitan.
 

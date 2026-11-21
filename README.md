@@ -2,7 +2,7 @@
 
 Sistem rekod *Active Case Detection* (ACD) denggi. Ia mengandungi:
 
-- borang lapangan untuk ramai petugas serentak (telefon, boleh luar talian);
+- borang lapangan untuk ramai petugas serentak (telefon, boleh luar talian), diisi satu bahagian demi satu: A Premis → B Saringan (Kod 1 sahaja) → C Persekitaran & Tindakan;
 - dashboard masa nyata;
 - notis QR untuk penduduk premis berkunci;
 - senarai susulan berkeutamaan (P1–P5);
@@ -20,13 +20,13 @@ Ia dibina semula daripada versi Google Apps Script + Google Sheets. Konsep dan f
 
 | Perkara | Status |
 |---|---|
-| Pangkalan data: projek Supabase `ixgsinijcbzwnahocupt`, **Singapura** | **Dipasang** (5 migrasi). Kesemua 454 objek pangkalan data (fungsi, lajur, kekangan, indeks, polisi, geran) sepadan dengan kod repo. |
+| Pangkalan data: projek Supabase `ixgsinijcbzwnahocupt`, **Singapura** | **Dipasang** (6 migrasi). Skema di Supabase sepadan dengan kod repo: fungsi, geran fungsi, lajur, kekangan, indeks dan polisi (disemak semula 20/11/2026). |
 | Ujian asap di Supabase sebenar (data demo penuh, dalam transaksi yang di-rollback) | **Lulus**: semua angka KPI sama dengan ujian tempatan |
 | Realtime di projek sebenar | **Lulus**: event tiba ±0.25 s selepas simpan selesai |
 | App web sebenar dalam Chromium, disambung ke Supabase sebenar | **Lulus**: dashboard penyelia berubah sendiri ±4 s selepas petugas simpan; alert P1 ±4.5 s; 0 ralat |
 | Hosting app web | **Dalam talian** di GitHub Pages: <https://drphismail.github.io/NADIMu2026/>. Dihantar automatik selepas CI lulus. Diuji hujung-ke-hujung pada laman sebenar: dashboard berubah sendiri ±3 s; alert P1 ±3.5 s; 0 ralat. |
 | Akaun admin pertama | **Belum**: lihat DEPLOY langkah 2 |
-| Tema paparan | **`rujukan`** (gaya Musemind). Boleh ditukar kepada `lapangan` atau `asal` dengan satu baris dalam `web/config.js`: lihat DEPLOY, "Tukar tema paparan". |
+| Tema paparan | **`lapangan`** (kertas dan dakwat, fon Atkinson Hyperlegible). Boleh ditukar kepada `rujukan` (gaya Musemind) atau `asal` dengan satu baris dalam `web/config.js`: lihat DEPLOY, "Tukar tema paparan". |
 
 Semua data ujian di projek sebenar telah dipadam; projek kini kosong.
 
@@ -53,7 +53,7 @@ supabase/migrations/   Skema, enjin indikator & peraturan susulan, API (versi = 
 supabase/tests/        Ujian SQL (keselamatan, KPI, notis/portal, tugasan, data peribadi, demo)
 web/                   App staf + portal penduduk (fail statik yang dihoskan)
 scripts/               Ujian tempatan, ujian beban, pelayan dev yang meniru Supabase
-tests/e2e/             Ujian pelayar (Playwright) — 12 senario dua pengguna
+tests/e2e/             Ujian pelayar (Playwright) — 15 senario dua pengguna
 docs/                  Dokumentasi
 ```
 
@@ -63,7 +63,7 @@ docs/                  Dokumentasi
 |---|---|
 | `npm run test:sql` | Migrasi + ujian SQL pada PostgreSQL tempatan |
 | `npm run test:load` | Ujian beban serentak (pgbench); jalankan selepas `scripts/db-test.sh --migrate-only` |
-| `npm run test:e2e` | 13 senario pelayar: penyelia + petugas + penduduk, luar talian, pengesahan, Mod Demo |
+| `npm run test:e2e` | 15 senario pelayar: penyelia + petugas + penduduk, borang A → B → C, luar talian, pengesahan, WhatsApp, Mod Demo |
 | `npm run test:layout` | Audit susun atur pada saiz telefon, tablet dan desktop (tiada teks terpotong, bertindih atau skrol mendatar) |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css` |
 

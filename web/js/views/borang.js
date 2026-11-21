@@ -14,12 +14,25 @@ const form = {
   status: '1',
   symptoms: new Set(),
   warnings: new Set(),
-  lastTeam: null
+  lastTeam: null,
+  step: 'A',              // 'A' premise + status | 'B' household screening (Kod 1 only) | 'C' environment + actions
+  actions: new Set(),     // Bahagian C field actions (several allowed)
+  actionsTouched: false,  // the officer changed the actions: stop applying status defaults
+  actionsKey: ''
 };
 const GPS_WARN_M = 30;
+const STEPS = ['A', 'B', 'C'];
+const STEP_NAMES = { A: 'Premis', B: 'Saringan', C: 'Tindakan' };
+// Several field actions are stored in one text column, separated by "; ".
+const ACTION_SEP = '; ';
+const isNoAction = (a) => /^Tiada Tindakan/i.test(a);
 
 export function init() {
-  $$('.premise-mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('#inpPremiseMode').addEventListener('change', (e) => setMode(e.target.value));
+  $$('#formSteps [data-step]').forEach((b) => b.addEventListener('click', () => goStep(b.dataset.step)));
+  $('#btnStepNext').addEventListener('click', () => goStep(neighbourStep(1)));
+  $('#btnStepBack').addEventListener('click', () => goStep(neighbourStep(-1)));
+  $('#actionChips').addEventListener('change', onActionChange);
   $$('.status-btn').forEach((b) => b.addEventListener('click', () => setStatus(b.dataset.status)));
   $('#inpAddress').addEventListener('input', debounce(checkDuplicates, 450));
   $('#inpAddress').addEventListener('input', () => { form.confirmNew = false; });
@@ -49,8 +62,14 @@ export function init() {
     $('#inpLocSrc').value = $('#inpLat').value || $('#inpLng').value ? 'Input manual' : '';
     $('#inpAcc').value = '';
   }));
+  // Enter in a text field only closes the phone keyboard. The form moves on
+  // with Seterusnya and saves only from Bahagian C.
   $('#visitForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (form.step !== 'C') {
+      document.activeElement?.blur?.();
+      return;
+    }
     save(false);
   });
   $('#btnSaveVisitQr').addEventListener('click', () => save(true));
@@ -64,15 +83,13 @@ export function init() {
   });
   setMode('new');
   setStatus('1');
+  showStep('A', { scroll: false });
 }
 
 // ---------------------------------------------------------------------------
 function setMode(mode) {
   form.mode = mode;
-  $$('.premise-mode').forEach((b) => {
-    const on = b.dataset.mode === mode;
-    b.className = `premise-mode px-3 py-2 rounded-xl text-xs font-bold border ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}`;
-  });
+  $('#inpPremiseMode').value = mode;
   $('#newPremiseBox').classList.toggle('hidden', mode !== 'new');
   $('#existingPremiseBox').classList.toggle('hidden', mode !== 'existing');
   $('#visitFormTitle').textContent = mode === 'new' ? 'Rekod Lawatan Premis Baharu' : 'Rekod Lawatan Semula';
@@ -92,13 +109,159 @@ function setStatus(code) {
     b.className = `status-btn py-2 rounded-xl text-xs font-bold border ${on ? `${colour} text-white` : 'bg-white text-slate-700 border-slate-300'}`;
   });
   const visited = code === '1';
-  $('#householdBox').classList.toggle('hidden', !visited);
   $('#nonVisitedBox').classList.toggle('hidden', visited);
-  const actions = (S.ref?.field_actions || []);
-  const defaultAction = visited ? 'Pendidikan Kesihatan' : (code === '3' || code === '6') ? 'Tiada Tindakan (Kosong/Lot Kosong)' : 'Notis / Kad Lawatan Ditinggalkan';
-  if (actions.includes(defaultAction)) $('#inpAction').value = defaultAction;
+  applyDefaultActions();
   $('#chkPamphlet').checked = visited;
-  $('#btnSaveVisitQr').classList.toggle('hidden', code === '1' || code === '6');
+  renderStepUi();
+}
+
+// ---------------------------------------------------------------------------
+// Steps: A (premise, status, GPS) -> B (household screening, Kod 1 only) -> C
+// ---------------------------------------------------------------------------
+function stepOrder() {
+  return form.status === '1' ? STEPS : ['A', 'C'];
+}
+
+function neighbourStep(dir) {
+  const order = stepOrder();
+  const i = Math.max(0, order.indexOf(form.step));
+  return order[Math.min(order.length - 1, Math.max(0, i + dir))];
+}
+
+// Moving forward checks every part being left behind; moving back never does.
+function goStep(target) {
+  const order = stepOrder();
+  const from = order.indexOf(form.step);
+  const to = order.indexOf(target);
+  if (to < 0 || to === from) return;
+  if (to > from) {
+    const p = buildPayload();
+    for (let i = Math.max(0, from); i < to; i += 1) {
+      const problem = stepProblem(order[i], p);
+      if (problem) {
+        showStep(order[i]);
+        showFormError(problem);
+        return;
+      }
+    }
+    if (target === 'C' && form.status === '1') suggestActions(p);
+  }
+  showStep(target);
+}
+
+function showStep(step, { scroll = true } = {}) {
+  const changed = form.step !== step;
+  form.step = step;
+  STEPS.forEach((s) => $(`#step${s}`).classList.toggle('hidden', s !== step));
+  showFormError(null);
+  renderStepUi();
+  if (!changed || !scroll) return;
+  const top = $('#formSteps');
+  if (top.getBoundingClientRect().top < 64) top.scrollIntoView({ block: 'start' });
+  $(`#step${step} .step-title`).focus({ preventScroll: true });
+}
+
+const STEP_STYLE = {
+  now: 'bg-teal-700 text-white border-teal-700',
+  done: 'bg-white text-teal-800 border-teal-700',
+  next: 'bg-white text-slate-600 border-slate-300',
+  skip: 'bg-slate-100 text-slate-500 border-dashed border-slate-300'
+};
+
+function renderStepUi() {
+  const order = stepOrder();
+  const i = order.indexOf(form.step);
+  const last = i === order.length - 1;
+  $$('#formSteps [data-step]').forEach((b) => {
+    const s = b.dataset.step;
+    const state = !order.includes(s) ? 'skip' : s === form.step ? 'now' : order.indexOf(s) < i ? 'done' : 'next';
+    b.disabled = state === 'skip';
+    b.setAttribute('aria-current', state === 'now' ? 'step' : 'false');
+    b.className = `form-step w-full flex flex-col items-center justify-center px-1 py-1.5 rounded-xl border text-center ${STEP_STYLE[state]}`;
+    b.querySelector('.step-name').textContent = state === 'skip' ? 'Tidak perlu' : `${state === 'done' ? '✓ ' : ''}${STEP_NAMES[s]}`;
+  });
+  $('#btnStepBack').classList.toggle('hidden', i <= 0);
+  $('#btnStepNext').classList.toggle('hidden', last);
+  $('#btnSaveVisit').classList.toggle('hidden', !last);
+  $('#btnSaveVisitQr').classList.toggle('hidden', !last || form.status === '1' || form.status === '6');
+  const sum = $('#stepSummary');
+  sum.classList.toggle('hidden', form.step === 'A');
+  if (form.step !== 'A') sum.innerHTML = summaryHtml();
+}
+
+// Bahagian B and C show which premise is being recorded, so the officer does
+// not have to scroll back to Bahagian A to check.
+function summaryHtml() {
+  let address = $('#inpAddress').value.trim();
+  let code = '';
+  if (form.mode === 'existing') {
+    const p = allPremises().find((x) => x.id === form.premiseId);
+    address = p?.address || '';
+    code = p?.code || '';
+  }
+  const label = (S.ref?.visit_status || []).find((x) => x.code === form.status)?.label || '';
+  return `<strong>${esc(address || '-')}</strong>${code ? ` <span class="font-mono text-slate-600">${esc(code)}</span>` : ''}
+    · Pasukan ${esc($('#inpTeam').value)} · Kod ${esc(form.status)}${label ? ` ${esc(label)}` : ''}`;
+}
+
+// ---------------------------------------------------------------------------
+// Bahagian C field actions: several can be ticked. "Tiada Tindakan" stands alone.
+// ---------------------------------------------------------------------------
+function defaultActions(code) {
+  if (code === '1') return ['Pendidikan Kesihatan'];
+  if (code === '3' || code === '6') return ['Tiada Tindakan (Kosong/Lot Kosong)'];
+  return ['Notis / Kad Lawatan Ditinggalkan'];
+}
+
+function applyDefaultActions() {
+  if (form.actionsTouched) return;
+  const list = S.ref?.field_actions || [];
+  form.actions = new Set(defaultActions(form.status).filter((a) => list.includes(a)));
+  syncActionChips();
+}
+
+// Entering Bahagian C after screening: a referral or a sample is itself an action.
+function suggestActions(p) {
+  const list = S.ref?.field_actions || [];
+  const add = [];
+  if (p.referred_count > 0) add.push('Rujuk Klinik Kesihatan');
+  if (p.sample_count > 0) add.push('Ambil Sampel');
+  const found = add.filter((a) => list.includes(a));
+  if (!found.length) return;
+  found.forEach((a) => form.actions.add(a));
+  [...form.actions].filter(isNoAction).forEach((a) => form.actions.delete(a));
+  syncActionChips();
+}
+
+function onActionChange(e) {
+  const box = e.target.closest('input[type="checkbox"]');
+  if (!box) return;
+  form.actionsTouched = true;
+  const a = box.value;
+  if (!box.checked) {
+    form.actions.delete(a);
+  } else {
+    form.actions.add(a);
+    [...form.actions].filter((x) => x !== a && (isNoAction(a) || isNoAction(x))).forEach((x) => form.actions.delete(x));
+  }
+  syncActionChips();
+}
+
+function renderActionChips() {
+  const list = S.ref?.field_actions || [];
+  $('#actionChips').innerHTML = list.map((a) => `
+    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 cursor-pointer has-[:checked]:bg-teal-50 has-[:checked]:border-teal-700 has-[:checked]:text-teal-900">
+      <input type="checkbox" value="${esc(a)}" class="w-5 h-5 shrink-0 accent-teal-700" /><span>${esc(a)}</span></label>`).join('');
+  if (form.actionsTouched) syncActionChips(); else applyDefaultActions();
+}
+
+function syncActionChips() {
+  $$('#actionChips input[type="checkbox"]').forEach((i) => { i.checked = form.actions.has(i.value); });
+}
+
+function selectedActions() {
+  const list = S.ref?.field_actions || [];
+  return [...list.filter((a) => form.actions.has(a)), ...[...form.actions].filter((a) => !list.includes(a))];
 }
 
 function toggleChip(e, set) {
@@ -245,6 +408,7 @@ function showFormError(message) {
   const el = $('#formError');
   el.classList.toggle('hidden', !message);
   el.textContent = message || '';
+  if (message) el.scrollIntoView({ block: 'nearest' });
 }
 
 function buildPayload() {
@@ -266,7 +430,7 @@ function buildPayload() {
     breeding: $('#chkBreeding').checked,
     abate: $('#chkAbate').checked,
     pamphlet: $('#chkPamphlet').checked,
-    field_action: $('#inpAction').value,
+    field_action: selectedActions().join(ACTION_SEP),
     stock_notice_id: $('#inpStock').value || null,
     client_recorded_at: new Date().toISOString(),
     contact: visited
@@ -287,29 +451,37 @@ function buildPayload() {
   return p;
 }
 
-function validate(p) {
-  if (opLocked()) return 'Operasi telah disahkan dan dikunci.';
-  if (form.mode === 'existing' && !form.premiseId) return 'Pilih premis untuk lawatan semula.';
-  if (form.mode === 'new' && !p.address) return 'Sila masukkan alamat / no. rumah.';
-  if (!p.team) return 'Pilih pasukan.';
-  if ((p.latitude && !p.longitude) || (!p.latitude && p.longitude)) return 'Latitud dan longitud mesti diisi bersama.';
-  if (p.latitude && (Math.abs(Number(p.latitude)) > 90 || Math.abs(Number(p.longitude)) > 180)) return 'Julat koordinat tidak sah.';
-  if (p.latitude && Math.abs(Number(p.latitude)) < 0.00001 && Math.abs(Number(p.longitude)) < 0.00001) return 'Koordinat 0,0 tidak sah.';
-  if (p.symptomatic_count < p.referred_count) return 'Bilangan dirujuk tidak boleh melebihi bilangan bergejala.';
-  if (p.symptomatic_count < p.sample_count) return 'Bilangan sampel tidak boleh melebihi bilangan bergejala.';
-  if (p.warning_signs.length && p.referred_count === 0
-      && !window.confirm('Tanda amaran direkod tetapi bilangan dirujuk ialah 0. Simpan juga?')) return 'Dibatalkan.';
+function stepProblem(step, p) {
+  if (step === 'A') {
+    if (form.mode === 'existing' && !form.premiseId) return 'Pilih premis untuk lawatan semula.';
+    if (form.mode === 'new' && !p.address) return 'Sila masukkan alamat / no. rumah.';
+    if (!p.team) return 'Pilih pasukan.';
+    if ((p.latitude && !p.longitude) || (!p.latitude && p.longitude)) return 'Latitud dan longitud mesti diisi bersama.';
+    if (p.latitude && (Math.abs(Number(p.latitude)) > 90 || Math.abs(Number(p.longitude)) > 180)) return 'Julat koordinat tidak sah.';
+    if (p.latitude && Math.abs(Number(p.latitude)) < 0.00001 && Math.abs(Number(p.longitude)) < 0.00001) return 'Koordinat 0,0 tidak sah.';
+  }
+  if (step === 'B') {
+    if (p.symptomatic_count < p.referred_count) return 'Bilangan dirujuk tidak boleh melebihi bilangan bergejala.';
+    if (p.symptomatic_count < p.sample_count) return 'Bilangan sampel tidak boleh melebihi bilangan bergejala.';
+  }
+  if (step === 'C' && !p.field_action) return 'Tandakan sekurang-kurangnya satu Tindakan Lapangan.';
   return null;
 }
 
 async function save(withQr) {
   showFormError(null);
+  if (opLocked()) return showFormError('Operasi telah disahkan dan dikunci.');
   const p = buildPayload();
-  const problem = validate(p);
-  if (problem) {
-    if (problem !== 'Dibatalkan.') showFormError(problem);
-    return;
+  for (const step of stepOrder()) {
+    const problem = stepProblem(step, p);
+    if (problem) {
+      showStep(step);
+      showFormError(problem);
+      return;
+    }
   }
+  if (p.warning_signs.length && p.referred_count === 0
+      && !window.confirm('Tanda amaran direkod tetapi bilangan dirujuk ialah 0. Simpan juga?')) return;
   const btns = [$('#btnSaveVisit'), $('#btnSaveVisitQr')];
   btns.forEach((b) => { b.disabled = true; });
   try {
@@ -341,6 +513,7 @@ function resetForm(full) {
   form.premiseId = null;
   form.symptoms.clear();
   form.warnings.clear();
+  form.actionsTouched = false;
   ['#inpAddress', '#inpHeadName', '#inpHeadPhone', '#inpPatientNote', '#inpRepName', '#inpRepPhone', '#inpPremiseSearch'].forEach((id) => { $(id).value = ''; });
   ['#inpOccupants', '#inpSymp', '#inpRef', '#inpSamp'].forEach((id) => { $(id).value = 0; });
   $('#chkBreeding').checked = false;
@@ -353,10 +526,12 @@ function resetForm(full) {
   renderChips();
   setMode('new');
   setStatus(full ? '1' : form.status);
+  showStep('A');
 }
 
 export function startRevisit(premiseId) {
   ctx.switchTab('borang');
+  showStep('A', { scroll: false });
   setMode('existing');
   pickPremise(premiseId);
   $('#visitForm').scrollIntoView({ behavior: 'smooth' });
@@ -485,9 +660,11 @@ export function render() {
   $('#inpTeam').innerHTML = teamOptions(current, false);
   const tf = $('#visitFilterTeam').value || 'all';
   $('#visitFilterTeam').innerHTML = teamOptions(tf, true);
-  const actions = S.ref?.field_actions || [];
-  const curAction = $('#inpAction').value;
-  $('#inpAction').innerHTML = actions.map((a) => `<option ${a === curAction ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  const actionsKey = (S.ref?.field_actions || []).join('|');
+  if (actionsKey !== form.actionsKey) {
+    form.actionsKey = actionsKey;
+    renderActionChips();
+  }
   const stock = (S.notices || []).filter((n) => n.status === 'UNASSIGNED');
   const curStock = $('#inpStock').value;
   $('#inpStock').innerHTML = `<option value="">Tiada (${stock.length} kad stok tersedia)</option>`
