@@ -1,6 +1,6 @@
 // Tab 1: real-time dashboard, alerts, charts, results table, reports.
 import { ctx, kpi, currentOp } from '../ctx.js';
-import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge } from '../util.js';
+import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge, fmtClock, fmtStamp } from '../util.js';
 import { modalHeader } from '../modal.js';
 
 const S = ctx.state;
@@ -251,8 +251,9 @@ function reportText() {
     op.is_demo ? '[MOD DEMO — DATA SIMULASI]' : '[DATA OPERASI SEBENAR]',
     `ID Operasi: ${op.code}`,
     `Lokaliti: ${op.locality}`,
-    `Tarikh: ${fmtOpDate(op.op_date)} | Masa operasi: ${op.start_time || '-'} - ${op.end_time || '-'}`,
-    `Data setakat: ${fmtDateTime(k.generated_at)}`,
+    `Tarikh: ${fmtOpDate(op.op_date)} | Masa operasi: ${fmtClock(op.start_time) || '-'} - ${fmtClock(op.end_time) || '-'}`,
+    `Laporan dijana: ${fmtStamp()}`,
+    `Data setakat: ${k.generated_at ? fmtStamp(k.generated_at) : '-'}`,
     '',
     '*RINGKASAN DAPATAN:*',
     `1. Premis dalam lokaliti: ${t.lokaliti}`,
@@ -319,7 +320,7 @@ function exportCsv() {
   const teams = k.teams;
   const lines = [
     csvCell(`HASIL DAPATAN ACD DENGGI - ${op.locality.toUpperCase()}`),
-    [csvCell(`ID Operasi: ${op.code}`), csvCell(`Tarikh: ${fmtOpDate(op.op_date)}`), csvCell(`Data setakat: ${fmtDateTime(k.generated_at)}`), csvCell(k.calc_version)].join(','),
+    [csvCell(`ID Operasi: ${op.code}`), csvCell(`Tarikh: ${fmtOpDate(op.op_date)}`), csvCell(`Data setakat: ${fmtDateTime(k.generated_at)}`), csvCell(`Fail dijana: ${fmtStamp()}`), csvCell(k.calc_version)].join(','),
     ['"PERKARA"', ...teams.map((x) => `"Pasukan ${x.team}"`), '"Jumlah"'].join(',')
   ];
   for (const [key, label] of ROWS) {

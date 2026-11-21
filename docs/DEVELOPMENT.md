@@ -61,6 +61,7 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
 - Perpustakaan pihak ketiga disimpan dalam `web/vendor/` (supabase-js 2.118.0, Chart.js 4.4.1, qrcode-generator 1.4.4), jadi tiada CDN diperlukan.
 - `web/index.html` dan `web/portal.html` mempunyai meta **Content-Security-Policy** yang ketat. Skrip inline tidak dibenarkan, dan `connect-src` hanya membenarkan URL Supabase projek.
 - Naikkan `VERSION` dalam `web/sw.js` untuk setiap keluaran.
+- **Tarikh dan masa.** Medan tarikh/masa menggunakan pemilih pelayar dengan muka paparan sendiri (`pickerField` dalam `web/js/util.js`): nilai sentiasa dipapar `DD/MM/YYYY (Hari)` dan `5.30 PM` walau apa pun bahasa peranti, dan menaip tidak mengubah nilai (pemilih dibuka). Masa operasi disimpan sebagai `HH:MM`; teks lama seperti `5.00 petang` masih dibaca oleh `parseClock`. Masa dalam jadual dan eksport: `DD/MM/YYYY, HH:MM` (waktu Malaysia). Mesej pemakluman dan laporan WhatsApp diakhiri baris "dijana" (`fmtStamp`).
 
 ### Tema paparan
 

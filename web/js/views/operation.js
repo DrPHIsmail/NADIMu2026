@@ -1,9 +1,11 @@
 // Operation details (create / edit / status), community notification (Fungsi A), audit trail.
 import { ctx, currentOp, isSupervisor } from '../ctx.js';
-import { $, esc, toast, copyText, fmtOpDate, fmtDateTime } from '../util.js';
+import { $, esc, toast, copyText, fmtOpDate, fmtDateTime, fmtClock, fmtStamp, parseClock, pickerField } from '../util.js';
 
 // District named in the community notices.
 const DISTRICT = 'Muallim';
+// Last line of every notice: when it was generated (refreshed when copied).
+const STAMP_LABEL = 'Makluman dijana:';
 import { modalHeader } from '../modal.js';
 
 const S = ctx.state;
@@ -20,9 +22,9 @@ export function init() {
 const FIELDS = [
   ['locality', 'Nama lokaliti / taman / kampung *', 'text', 120],
   ['op_date', 'Tarikh operasi', 'date'],
-  ['assembly_time', 'Masa berkumpul petugas', 'text', 40, '5.00 petang'],
-  ['start_time', 'Masa mula operasi', 'text', 40, '5.30 petang'],
-  ['end_time', 'Masa tamat operasi', 'text', 40, '7.30 malam'],
+  ['assembly_time', 'Masa berkumpul petugas', 'time'],
+  ['start_time', 'Masa mula operasi', 'time'],
+  ['end_time', 'Masa tamat operasi', 'time'],
   ['assembly_point', 'Tempat berkumpul', 'text', 160],
   ['assembly_lat', 'Latitud titik berkumpul', 'number'],
   ['assembly_lng', 'Longitud titik berkumpul', 'number'],
@@ -49,8 +51,8 @@ function openOpModal(op) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${FIELDS.map(([k, label, type, max, ph]) => `<div class="${['locality', 'access_notes', 'referral_facilities'].includes(k) ? 'sm:col-span-2' : ''}">
           <label for="f_${k}" class="block font-bold mb-1">${label}</label>
-          <input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
-            value="${esc(v[k] ?? '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" ${k === 'locality' ? 'required' : ''} /></div>`).join('')}
+          ${type === 'date' || type === 'time' ? pickerFieldFor(k, label, type, v[k]) : `<input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
+            value="${esc(v[k] ?? '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" ${k === 'locality' ? 'required' : ''} />`}</div>`).join('')}
       </div>
       ${isNew ? `<label class="flex items-center gap-2 font-bold"><input id="f_is_demo" type="checkbox" ${v.is_demo ? 'checked' : ''} class="w-4 h-4" /> Operasi demo / latihan (dipisahkan daripada data sebenar)</label>` : `
       <div><label for="f_status" class="block font-bold mb-1">Status operasi</label>
@@ -94,6 +96,19 @@ function openOpModal(op) {
   });
 }
 
+// Times typed before the time picker existed are converted when they can be
+// read; otherwise the old text is shown so it can be picked again.
+function pickerFieldFor(k, label, type, value) {
+  const v = type === 'time' ? (parseClock(value) || '') : (value || '');
+  const lost = type === 'time' && value && !v;
+  return `${pickerField({ id: `f_${k}`, type, value: v, label })}${lost ? `<p class="mt-1 text-[11px] text-amber-800">Nilai lama "${esc(value)}" tidak dapat dibaca. Sila pilih masa semula.</p>` : ''}`;
+}
+
+function timeRange(start, end) {
+  if (!start && !end) return '-';
+  return `${fmtClock(start) || '-'} hingga ${fmtClock(end) || '-'}`;
+}
+
 function pemaklumanText(f) {
   const recipient = f.recName ? `${f.recType} (${f.recName})` : f.recType;
   if (template === 'leader') {
@@ -103,7 +118,8 @@ function pemaklumanText(f) {
       'Pasukan PKD Muallim akan menjalankan lawatan dan saringan kesihatan berkaitan aktiviti kawalan denggi di lokaliti ini.', '',
       `Mohon bantuan pihak ${recipient} memaklumkan penduduk dan menyelaraskan akses pasukan, jika berkaitan. Penduduk boleh mendapatkan pengesahan melalui penyelaras yang dinyatakan.`,
       ...(f.note ? ['', `Makluman tambahan: ${f.note}`] : []),
-      '', `Penyelaras: ${f.coord}`, `No. rasmi: ${f.phone}`, '', 'Terima kasih atas kerjasama.'
+      '', `Penyelaras: ${f.coord}`, `No. rasmi: ${f.phone}`, '', 'Terima kasih atas kerjasama.',
+      '', `${STAMP_LABEL} ${f.stamp}`
     ].join('\n');
   }
   // Edaran penduduk: PKD outbreak-locality announcement (template from PKD, 21/11/2026).
@@ -120,7 +136,8 @@ function pemaklumanText(f) {
     '3. Sila luangkan masa 10 minit untuk mencari dan memusnahkan tempat pembiakan nyamuk Aedes di sekitar rumah anda.', '',
     ...(f.note ? [`Makluman tambahan: ${f.note}`, ''] : []),
     `Sebarang pengesahan atau pertanyaan lanjut boleh hubungi Penyelaras PKD ${DISTRICT}${f.coord ? ` (${f.coord})` : ''}${f.phone ? ` di talian ${f.phone}` : ''}.`, '',
-    `Kerjasama erat komuniti ${f.loc} amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!`
+    `Kerjasama erat komuniti ${f.loc} amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!`,
+    '', `${STAMP_LABEL} ${f.stamp}`
   ].join('\n');
 }
 
@@ -131,8 +148,11 @@ function openPemakluman() {
     <div class="p-5 space-y-3 text-xs">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <input id="n_loc" value="${esc(op.locality)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Lokaliti" />
-        <input id="n_date" type="date" value="${esc(op.op_date || '')}" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="Tarikh operasi (pilih dari kalendar)" />
-        <input id="n_time" value="${esc(`${op.start_time || ''} hingga ${op.end_time || ''}`)}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Masa operasi" />
+        ${pickerField({ id: 'n_date', type: 'date', value: op.op_date || '', label: 'Tarikh operasi', prefix: 'Tarikh:' })}
+        <div class="grid grid-cols-2 gap-2">
+          ${pickerField({ id: 'n_start', type: 'time', value: parseClock(op.start_time) || '', label: 'Masa mula operasi', prefix: 'Mula:' })}
+          ${pickerField({ id: 'n_end', type: 'time', value: parseClock(op.end_time) || '', label: 'Masa tamat operasi', prefix: 'Tamat:' })}
+        </div>
         <input id="n_recType" value="${esc(op.recipient_type || 'Pengerusi JPKK / Ketua Kampung')}" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Kategori penerima" />
         <input id="n_recName" value="${esc(op.recipient_name || '')}" placeholder="Nama penerima (pilihan)" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Nama penerima" />
         <input id="n_coord" value="${esc(op.coordinator_name || '')}" placeholder="Penyelaras" class="rounded-xl border border-slate-300 px-3 py-2" aria-label="Penyelaras" />
@@ -148,8 +168,10 @@ function openPemakluman() {
       <button type="button" id="n_copy" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">Salin Mesej</button>
     </div>`, { wide: true });
   const gen = () => {
-    const f = Object.fromEntries(['loc', 'date', 'time', 'recType', 'recName', 'coord', 'phone', 'note'].map((k) => [k, dlg.querySelector(`#n_${k}`).value.trim()]));
+    const f = Object.fromEntries(['loc', 'date', 'start', 'end', 'recType', 'recName', 'coord', 'phone', 'note'].map((k) => [k, dlg.querySelector(`#n_${k}`).value.trim()]));
     f.date = fmtOpDate(f.date);   // 21/11/2026 (Sabtu): the day name always matches the date
+    f.time = timeRange(f.start, f.end);
+    f.stamp = fmtStamp();
     dlg.querySelector('#n_preview').value = pemaklumanText(f);
     dlg.querySelectorAll('.tpl').forEach((b) => {
       b.className = `tpl px-3 py-1.5 rounded-lg font-bold ${b.dataset.tpl === template ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700'}`;
@@ -158,7 +180,11 @@ function openPemakluman() {
   dlg.querySelectorAll('input').forEach((i) => i.addEventListener('input', gen));
   dlg.querySelectorAll('.tpl').forEach((b) => b.addEventListener('click', () => { template = b.dataset.tpl; gen(); }));
   dlg.querySelector('#n_copy').addEventListener('click', async () => {
-    toast((await copyText(dlg.querySelector('#n_preview').value)) ? 'Mesej disalin.' : 'Gagal menyalin; salin secara manual.');
+    // The message may have been edited by hand: only its "generated" line is
+    // brought up to the time of copying.
+    const box = dlg.querySelector('#n_preview');
+    box.value = box.value.replace(new RegExp(`^${STAMP_LABEL} .*$`, 'm'), `${STAMP_LABEL} ${fmtStamp()}`);
+    toast((await copyText(box.value)) ? 'Mesej disalin.' : 'Gagal menyalin; salin secara manual.');
   });
   gen();
 }

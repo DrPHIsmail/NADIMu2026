@@ -20,13 +20,62 @@ export function uuid() {
 const TZ = 'Asia/Kuala_Lumpur';
 const DAYS = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
 
+// Date parts in Malaysian time, so every date reads DD/MM/YYYY whatever the
+// device language.
+function partsMy(d) {
+  const o = {};
+  const f = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  for (const p of f.formatToParts(d)) o[p.type] = p.value;
+  return o;
+}
+
+// Record times in tables and exports: '21/11/2026, 21:55'
 export function fmtDateTime(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '-';
-  return new Intl.DateTimeFormat('ms-MY', {
-    timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
-  }).format(d);
+  const p = partsMy(d);
+  return `${p.day}/${p.month}/${p.year}, ${p.hour}:${p.minute}`;
+}
+
+// When a message or report was generated: '21/11/2026, 9.55 PM'
+export function fmtStamp(when = new Date()) {
+  const d = when instanceof Date ? when : new Date(when);
+  if (Number.isNaN(d.getTime())) return '-';
+  const p = partsMy(d);
+  return `${p.day}/${p.month}/${p.year}, ${fmtClock(`${p.hour}:${p.minute}`)}`;
+}
+
+// Operation times are stored as 'HH:MM' from the time picker. Older records
+// hold typed text ('5.00 PM', '5.30 petang', '7.30 malam'), which is read too.
+export function parseClock(text) {
+  const s = String(text || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const m = s.match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|pagi|tengah hari|tengahari|petang|malam)?$/);
+  if (!m || (!m[2] && !m[3])) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] || 0);
+  const sfx = m[3] || '';
+  if (h > 23 || min > 59) return null;
+  if (/^(am|a\.m\.|pagi)$/.test(sfx)) {
+    if (h > 12) return null;
+    if (h === 12) h = 0;
+  } else if (sfx === 'malam' && h === 12) {
+    h = 0;
+  } else if (sfx) {
+    if (h > 12) return null;
+    if (h < 12) h += 12;
+  }
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+// '17:30' -> '5.30 PM'. Text that is not a time is shown as it was typed.
+export function fmtClock(text) {
+  const v = parseClock(text);
+  if (!v) return String(text || '').trim();
+  const [h, m] = v.split(':').map(Number);
+  return `${h % 12 || 12}.${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
 export function fmtTime(iso) {
@@ -45,6 +94,36 @@ export function fmtOpDate(dateStr) {
   return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} (${day})`;
 }
 
+// Date and time fields use the browser's own picker, but the value is shown
+// on a face of our own: DD/MM/YYYY (Hari) and 5.30 PM, whatever the device
+// language. The real field lies transparent on top, so a tap opens the picker.
+const PICKER_ICON = {
+  date: '<path fill="currentColor" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2Zm12 8H5v9h14v-9ZM5 8h14V6H5v2Z"/>',
+  time: '<path fill="currentColor" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm1 3v4.6l3.2 1.9-1 1.7L11 12.7V7h2Z"/>'
+};
+
+function pickerText(type, value) {
+  if (!value) return type === 'date' ? 'Pilih tarikh' : 'Pilih masa';
+  return type === 'date' ? fmtOpDate(value) : fmtClock(value);
+}
+
+export function pickerField({ id, type, value = '', label, attrs = '', prefix = '' }) {
+  return `<div class="picker relative min-w-0">
+    <div class="picker-face flex items-center justify-between gap-2 w-full min-h-[2.75rem] md:min-h-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" aria-hidden="true">
+      <span class="min-w-0">${prefix ? `<span class="text-slate-500">${esc(prefix)}</span> ` : ''}<span class="picker-text${value ? '' : ' text-slate-500'}">${esc(pickerText(type, value))}</span></span>
+      <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-slate-500" aria-hidden="true">${PICKER_ICON[type]}</svg>
+    </div>
+    <input id="${esc(id)}" type="${type}" value="${esc(value)}" aria-label="${esc(label)}" ${attrs} class="picker-input absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+  </div>`;
+}
+
+export function syncPicker(input) {
+  const face = input.closest('.picker')?.querySelector('.picker-text');
+  if (!face) return;
+  face.textContent = pickerText(input.type, input.value);
+  face.classList.toggle('text-slate-500', !input.value);
+}
+
 // Today's date on this device as YYYY-MM-DD (the value of a date field).
 export function todayIso() {
   const d = new Date();
@@ -57,24 +136,27 @@ export function isoToDmy(iso) {
   return y && m && d ? `${d}/${m}/${y}` : '';
 }
 
-// Dates are picked from the calendar, never typed: a click anywhere on a date
-// field opens the calendar, and a typed key opens it instead of changing the
-// date. On phones, tapping a date field always opens the calendar.
-export function calendarDates() {
+// Dates and times are picked, never typed: a click anywhere on the field
+// opens the calendar or clock, and a typed key opens it instead of changing
+// the value. On phones, tapping the field always opens the picker.
+export function pickerFields() {
   const open = (el) => {
     try { el.showPicker?.(); } catch (_) { /* some browsers refuse outside a user gesture */ }
   };
-  const dateField = (el) => el instanceof HTMLInputElement && el.type === 'date' && !el.disabled && !el.readOnly;
+  const isPicker = (el) => el instanceof HTMLInputElement && (el.type === 'date' || el.type === 'time') && !el.disabled && !el.readOnly;
   document.addEventListener('click', (e) => {
-    if (dateField(e.target)) open(e.target);
+    if (isPicker(e.target)) open(e.target);
   });
   document.addEventListener('keydown', (e) => {
-    if (!dateField(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPicker(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault();
       open(e.target);
     }
   });
+  const sync = (e) => { if (isPicker(e.target)) syncPicker(e.target); };
+  document.addEventListener('input', sync);
+  document.addEventListener('change', sync);
 }
 
 export function relTime(iso) {

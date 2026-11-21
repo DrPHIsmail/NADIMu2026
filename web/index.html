@@ -97,7 +97,13 @@
         <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
           <div class="flex items-center gap-2 min-w-0">
             <label for="opSelect" class="sr-only">Operasi</label>
-            <select id="opSelect" class="w-full min-w-0 md:w-80 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900"></select>
+            <div class="picker relative w-full min-w-0 md:w-96">
+              <div class="picker-face flex items-center justify-between gap-2 w-full min-h-[2.75rem] md:min-h-0 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-base md:text-xs font-bold text-slate-900" aria-hidden="true">
+                <span id="opSelectText" class="min-w-0 break-words"></span>
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-slate-500" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5H7Z"/></svg>
+              </div>
+              <select id="opSelect" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"></select>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
             <span id="opStatusBadge" class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">AKTIF</span>

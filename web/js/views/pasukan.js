@@ -1,6 +1,6 @@
 // Tab 4: computed results per team, bulk entry from paper forms, Bahagian D verification.
 import { ctx, kpi, currentOp, opLocked, isSupervisor, isAdmin, teamCount } from '../ctx.js';
-import { $, esc, uuid, toast, num, fmtDateTime, todayIso, isoToDmy } from '../util.js';
+import { $, esc, uuid, toast, num, fmtDateTime, todayIso, isoToDmy, pickerField } from '../util.js';
 
 const S = ctx.state;
 let activeTeam = 1;
@@ -141,8 +141,8 @@ function renderVerify() {
           <select id="vRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
             <option>Pegawai Epidemiologi (Peg Epid)</option><option>Pegawai Kesihatan Persekitaran (PKP)</option><option>Penolong Pegawai Kesihatan Persekitaran (PPKP)</option>
           </select></label>
-        <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Tarikh pengesahan (pilih dari kalendar)</span>
-          <input id="vDate" type="date" required value="${todayIso()}" max="${todayIso()}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></label>
+        <label class="block min-w-0"><span class="block text-xs font-bold text-slate-600 mb-1">Tarikh pengesahan</span>
+          ${pickerField({ id: 'vDate', type: 'date', value: todayIso(), label: 'Tarikh pengesahan', attrs: `required max="${todayIso()}"` })}</label>
       </div>
       <p id="verifySummary" class="text-xs text-slate-600">${esc(summary)}</p>
       <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">Sahkan Rumusan Operasi ACD</button>

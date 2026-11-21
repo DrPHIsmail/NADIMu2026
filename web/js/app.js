@@ -2,7 +2,7 @@
 import { sb, rpc } from './api.js';
 import { ctx, isSupervisor, isAdmin, currentOp } from './ctx.js';
 import * as outbox from './outbox.js';
-import { $, $$, esc, toast, fmtOpDate, fmtTime, relTime, mapUrl, debounce, calendarDates } from './util.js';
+import { $, $$, esc, toast, fmtOpDate, fmtTime, fmtClock, relTime, mapUrl, debounce, pickerFields } from './util.js';
 import { openModal, closeModal, modalHeader } from './modal.js';
 import * as dashboard from './views/dashboard.js';
 import * as borang from './views/borang.js';
@@ -224,7 +224,7 @@ function initials(name) {
 function opLabel(o) {
   if (!o.op_date) return `${o.locality} · ${o.code}`;
   const [y, m, d] = String(o.op_date).split('-');
-  return `${o.locality} · ${d}/${m}${y === String(new Date().getFullYear()) ? '' : `/${y}`}`;
+  return `${o.locality} · ${d}/${m}/${y}`;
 }
 
 function renderFreshness() {
@@ -258,6 +258,9 @@ function renderHeader() {
   sel.innerHTML = list.length
     ? list.map((o) => `<option value="${esc(o.id)}" ${o.id === S.opId ? 'selected' : ''}>${esc(opLabel(o))}</option>`).join('')
     : '<option value="">(tiada operasi)</option>';
+  // The selector shows its choice on a face of its own, which wraps instead
+  // of cutting off a long locality name and its full DD/MM/YYYY date.
+  $('#opSelectText').textContent = sel.options[sel.selectedIndex]?.textContent || '(tiada operasi)';
 
   const op = currentOp();
   const badge = $('#opStatusBadge');
@@ -266,8 +269,8 @@ function renderHeader() {
     const colours = { DRAF: 'bg-slate-200 text-slate-800', AKTIF: 'bg-emerald-100 text-emerald-800', SELESAI: 'bg-sky-100 text-sky-800', DISAHKAN: 'bg-teal-700 text-white' };
     badge.className = `shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${colours[op.status] || ''}`;
     badge.textContent = op.status;
-    $('#opDateTime').textContent = [op.code, fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${op.assembly_time}`,
-      (op.start_time || op.end_time) && `Operasi: ${op.start_time || ''} - ${op.end_time || ''}`].filter(Boolean).join(' | ');
+    $('#opDateTime').textContent = [op.code, fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${fmtClock(op.assembly_time)}`,
+      (op.start_time || op.end_time) && `Operasi: ${fmtClock(op.start_time)} - ${fmtClock(op.end_time)}`].filter(Boolean).join(' | ');
     if (op.assembly_point) {
       map.classList.remove('hidden');
       map.textContent = `${op.assembly_point}${op.assembly_lat != null ? ' (Peta)' : ''}`;
@@ -427,10 +430,13 @@ function bindShell() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#userMenu')) $('#userMenu').classList.add('hidden');
   });
-  calendarDates();
+  pickerFields();
 
   $$('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-  $('#opSelect').addEventListener('change', (e) => selectOperation(e.target.value));
+  $('#opSelect').addEventListener('change', (e) => {
+    $('#opSelectText').textContent = e.target.options[e.target.selectedIndex]?.textContent || '';
+    selectOperation(e.target.value);
+  });
   $('#btnToggleDemo').addEventListener('click', async () => {
     S.demo = !S.demo;
     try { localStorage.setItem('nadimu:demo', S.demo ? '1' : '0'); } catch (_) { /* ignore */ }

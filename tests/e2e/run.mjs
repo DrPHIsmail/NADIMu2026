@@ -66,6 +66,12 @@ try {
     await admin.fill('#f_code', 'OP-E2E-1');
     await admin.fill('#f_locality', 'Kg. Ujian E2E');
     await admin.fill('#f_op_date', '2026-11-20');
+    // Date and times come from pickers and are shown as DD/MM/YYYY and 5.30 PM, whatever the browser language
+    await admin.fill('#f_assembly_time', '17:00');
+    await admin.fill('#f_start_time', '17:30');
+    await admin.fill('#f_end_time', '19:30');
+    const faces = await admin.$$eval('#opForm .picker-text', (xs) => xs.map((x) => x.textContent));
+    if (faces.join('|') !== '20/11/2026 (Jumaat)|5.00 PM|5.30 PM|7.30 PM') throw new Error(`picker faces: ${faces}`);
     await admin.fill('#f_official_phone', '05-0000000');
     await admin.fill('#f_coordinator_name', 'Dr. Penyelaras');
     if ((await admin.textContent('label[for="f_access_notes"]')).trim() !== 'Makluman tambahan') throw new Error('note field not labelled Makluman tambahan');
@@ -73,6 +79,9 @@ try {
     await admin.fill('#f_team_count', '3');
     await admin.click('#opForm button[type="submit"]');
     await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
+    const bar = await admin.textContent('#opDateTime');
+    if (!bar.includes('20/11/2026 (Jumaat) | Berkumpul: 5.00 PM | Operasi: 5.30 PM - 7.30 PM')) throw new Error(`operation bar: ${bar}`);
+    if ((await admin.textContent('#opSelectText')).trim() !== 'Kg. Ujian E2E · 20/11/2026') throw new Error('operation selector date is not DD/MM/YYYY');
   });
 
   await step('community notice uses the outbreak template and a calendar date', async () => {
@@ -84,11 +93,12 @@ try {
     for (const line of [
       '🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD MUALLIM 🚨',
       'Untuk makluman semua penduduk, Kg. Ujian E2E kini telah diisytiharkan sebagai KAWASAN WABAK DENGGI.',
-      '📍 Lokaliti: Kg. Ujian E2E', '📅 Tarikh: 20/11/2026 (Jumaat)',
+      '📍 Lokaliti: Kg. Ujian E2E', '📅 Tarikh: 20/11/2026 (Jumaat)', '⏰ Masa Operasi: 5.30 PM hingga 7.30 PM',
       'Makluman tambahan: Sila kurung haiwan peliharaan',
       'hubungi Penyelaras PKD Muallim (Dr. Penyelaras) di talian 05-0000000.',
       'Kerjasama erat komuniti Kg. Ujian E2E amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!'
     ]) if (!text.includes(line)) throw new Error(`notice is missing: ${line}`);
+    if (!/Makluman dijana: \d{2}\/\d{2}\/\d{4}, \d{1,2}\.\d{2} (AM|PM)$/m.test(text)) throw new Error('notice has no generated date and time');
     // A typed digit does not change the date; the calendar value does, and the day name follows it.
     await admin.press('#n_date', '1');
     if (await admin.inputValue('#n_date') !== '2026-11-20') throw new Error('typing changed the date');
@@ -98,6 +108,8 @@ try {
     if (!text.includes('📅 Tarikh: 22/11/2026 (Ahad)')) throw new Error('day name does not follow the chosen date');
     await admin.fill('#n_note', '');
     if ((await admin.inputValue('#n_preview')).includes('Makluman tambahan')) throw new Error('empty Makluman tambahan still shown');
+    await admin.click('[data-tpl="leader"]');
+    if (!/Makluman dijana: \d{2}\/\d{2}\/\d{4}, \d{1,2}\.\d{2} (AM|PM)$/m.test(await admin.inputValue('#n_preview'))) throw new Error('leader notice has no generated date and time');
     await admin.click('[role="dialog"] [data-close]');
     await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
   });
@@ -268,6 +280,9 @@ try {
     if (!clip.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !clip.includes('1. Premis dalam lokaliti: 3') || !clip.includes('*Pencapaian ACD: 33%*')) {
       throw new Error(`clipboard: ${clip.slice(0, 300)}`);
     }
+    if (!clip.includes('Masa operasi: 5.30 PM - 7.30 PM') || !/^Laporan dijana: \d{2}\/\d{2}\/\d{4}, \d{1,2}\.\d{2} (AM|PM)$/m.test(clip)) {
+      throw new Error(`report time lines: ${clip.slice(0, 400)}`);
+    }
   });
 
   await step('Kongsi WhatsApp opens WhatsApp with the report already typed in', async () => {
@@ -283,6 +298,7 @@ try {
     await tab(admin, 'pasukan');
     await admin.fill('#vName', 'Dr. Pengesah Ujian');
     const vDate = await admin.inputValue('#vDate');
+    if (!/^\d{2}\/\d{2}\/\d{4} \(/.test(await admin.textContent('#verifyForm .picker-text'))) throw new Error('verification date not shown as DD/MM/YYYY');
     if (await admin.getAttribute('#vDate', 'type') !== 'date' || !/^\d{4}-\d{2}-\d{2}$/.test(vDate)) throw new Error(`verification date is not a calendar date: ${vDate}`);
     // A data refresh must not wipe what the officer has entered.
     await tab(admin, 'dashboard');
