@@ -23,25 +23,31 @@
 <body class="min-h-screen bg-slate-100 text-slate-900 pb-24 md:pb-10">
 
   <!-- ============================== LOGIN ============================== -->
-  <section id="loginView" class="fixed inset-0 z-[60] nadi-hero flex flex-col items-center justify-center px-5 py-8 text-center">
+  <section id="loginView" class="fixed inset-0 z-[60] nadi-hero text-center">
+    <div class="min-h-full flex flex-col">
+    <div class="flex-1 flex flex-col items-center justify-center px-5 py-8">
     <div class="w-full max-w-sm mx-auto flex flex-col items-center">
       <img src="assets/logo.png" alt="Jata Negara Malaysia" class="w-24 sm:w-28 h-auto drop-shadow-xl" />
       <h1 class="mt-4 text-4xl sm:text-5xl font-extrabold tracking-tight text-white"><span class="text-emerald-300">NADI</span> Muallim</h1>
-      <p class="mt-1 text-sm text-emerald-100/80">e-ACD Denggi · Pejabat Kesihatan Daerah Muallim</p>
+      <p class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[0.2em] text-emerald-200">e-ACD</p>
 
-      <form id="loginForm" class="mt-7 w-full p-5 rounded-2xl bg-slate-950/50 backdrop-blur border border-emerald-300/25 space-y-3 text-left shadow-2xl" autocomplete="on">
-        <div>
-          <label for="loginEmail" class="block text-xs font-bold uppercase tracking-wider text-emerald-200 mb-1">E-mel petugas</label>
-          <input id="loginEmail" type="email" required autocomplete="username" class="w-full rounded-xl bg-white/10 border border-white/25 px-3 py-2.5 text-sm text-white placeholder-white/50 focus:outline-none focus:border-emerald-300" placeholder="nama@moh.gov.my" />
+      <!-- Sign-in: fields with the label inside, an eye to show the password, and a white pill button -->
+      <form id="loginForm" class="mt-8 w-full space-y-4 text-left" autocomplete="on">
+        <div class="login-field">
+          <label for="loginEmail">E-mel petugas</label>
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="nama@moh.gov.my" />
         </div>
-        <div>
-          <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider text-emerald-200 mb-1">Kata laluan</label>
-          <input id="loginPassword" type="password" required autocomplete="current-password" class="w-full rounded-xl bg-white/10 border border-white/25 px-3 py-2.5 text-sm text-white placeholder-white/50 focus:outline-none focus:border-emerald-300" />
+        <div class="login-field flex items-center">
+          <div class="flex-1 min-w-0">
+            <label for="loginPassword">Kata laluan</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password" />
+          </div>
+          <button id="btnShowPassword" type="button" class="login-eye" aria-label="Tunjuk kata laluan" aria-pressed="false"><svg viewBox="0 0 24 24" class="w-6 h-6" aria-hidden="true"><path fill="currentColor" d="M2.3 3.7 3.7 2.3l18 18-1.4 1.4-3.4-3.4A10.8 10.8 0 0 1 12 19.5C6.9 19.5 3 16 1.3 12c.8-1.9 2.1-3.7 3.8-5.1L2.3 3.7Zm4.2 4.2A9 9 0 0 0 3.5 12 9 9 0 0 0 12 17.5c1.2 0 2.4-.2 3.4-.7l-1.9-1.9A3.5 3.5 0 0 1 9.1 10.5L6.5 7.9ZM12 4.5c5.1 0 9 3.5 10.7 7.5a12 12 0 0 1-2.9 4.1l-1.4-1.4A9.5 9.5 0 0 0 20.5 12 9 9 0 0 0 12 6.5c-.9 0-1.7.1-2.5.3L7.9 5.2c1.3-.5 2.7-.7 4.1-.7Zm0 4a3.5 3.5 0 0 1 3.5 3.5v.3l-3.8-3.8h.3Z"/></svg></button>
         </div>
         <div id="loginError" class="hidden text-xs font-bold text-rose-100 bg-rose-950/80 border border-rose-400/50 rounded-lg px-3 py-2"></div>
-        <button id="loginButton" type="submit" class="w-full py-3 rounded-full text-sm font-extrabold uppercase tracking-widest text-slate-950 bg-emerald-300 hover:bg-emerald-200 transition">Log Masuk</button>
-        <p class="text-[11px] text-emerald-100/70 leading-relaxed">Akaun dicipta oleh pentadbir sistem. Terlupa kata laluan? Hubungi pentadbir PKD Muallim untuk set semula.</p>
-        <a href="latihan.html" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200 underline hover:text-white"><svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 2v18h10V3H7Zm3 15h4v2h-4v-2Z"/></svg>Paparan telefon untuk sesi latihan</a>
+        <button id="loginButton" type="submit" class="login-primary">Log Masuk</button>
+        <p class="text-center text-[11px] text-white/75 leading-relaxed">Akaun dicipta oleh pentadbir sistem. Terlupa kata laluan? Hubungi pentadbir PKD Muallim untuk set semula.</p>
+        <div class="text-center"><a href="latihan.html" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200 underline hover:text-white"><svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 2v18h10V3H7Zm3 15h4v2h-4v-2Z"/></svg>Paparan telefon untuk sesi latihan</a></div>
       </form>
 
       <div id="notStaffBox" class="hidden mt-7 w-full p-5 rounded-2xl bg-amber-50 text-left space-y-3 shadow-2xl">
@@ -49,6 +55,9 @@
         <p class="text-xs text-amber-900">Hubungi pentadbir sistem untuk mengaktifkan akses anda. E-mel: <strong id="notStaffEmail"></strong></p>
         <button id="notStaffLogout" type="button" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Log Keluar</button>
       </div>
+    </div>
+    </div>
+    <footer class="login-footer">Hak Cipta Terpelihara © 2026 PKD Muallim<span id="loginVersion"></span></footer>
     </div>
   </section>
 

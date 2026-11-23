@@ -409,7 +409,22 @@ async function logout(expired = false) {
 // ---------------------------------------------------------------------------
 // Wiring
 // ---------------------------------------------------------------------------
+const EYE = '<svg viewBox="0 0 24 24" class="w-6 h-6" aria-hidden="true"><path fill="currentColor" d="M12 4.5c5.1 0 9 3.5 10.7 7.5-1.7 4-5.6 7.5-10.7 7.5S3 16 1.3 12C3 8 6.9 4.5 12 4.5Zm0 2A9 9 0 0 0 3.5 12a9 9 0 0 0 8.5 5.5 9 9 0 0 0 8.5-5.5A9 9 0 0 0 12 6.5Zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z"/></svg>';
+let eyeOff = '';
+
+// The eye beside the password shows what was typed; it hides again after sign-in.
+function showPassword(show) {
+  const btn = $('#btnShowPassword');
+  if (!eyeOff) eyeOff = btn.innerHTML;
+  $('#loginPassword').type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(show));
+  btn.setAttribute('aria-label', show ? 'Sorok kata laluan' : 'Tunjuk kata laluan');
+  btn.innerHTML = show ? EYE : eyeOff;
+}
+
 function bindShell() {
+  const version = window.NADIMU_CONFIG?.appVersion;
+  if (version) $('#loginVersion').textContent = ` · Versi ${version}`;
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#loginButton');
@@ -426,8 +441,10 @@ function bindShell() {
       return;
     }
     $('#loginPassword').value = '';
+    showPassword(false);
     await startApp(data.session);
   });
+  $('#btnShowPassword').addEventListener('click', () => showPassword($('#loginPassword').type === 'password'));
   $('#notStaffLogout').addEventListener('click', () => logout());
   $('#btnLogout').addEventListener('click', () => logout());
 

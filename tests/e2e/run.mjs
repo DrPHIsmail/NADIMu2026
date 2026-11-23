@@ -60,6 +60,19 @@ track(field, 'petugas');
 try {
   console.log('E2E NADI Muallim');
 
+  await step('login screen: e-ACD title, show-password eye and PKD Muallim copyright', async () => {
+    await admin.goto(`${BASE}/`);
+    await admin.waitForSelector('#loginForm');
+    if ((await admin.textContent('#loginView h1 + p')).trim() !== 'e-ACD') throw new Error('line under the title is not just e-ACD');
+    if (!/^Hak Cipta Terpelihara © 2026 PKD Muallim/.test((await admin.textContent('.login-footer')).trim())) throw new Error('copyright line missing');
+    await admin.fill('#loginPassword', 'rahsia');
+    await admin.click('#btnShowPassword');
+    if (await admin.getAttribute('#loginPassword', 'type') !== 'text') throw new Error('the eye does not show the password');
+    await admin.click('#btnShowPassword');
+    if (await admin.getAttribute('#loginPassword', 'type') !== 'password') throw new Error('the eye does not hide the password');
+    await admin.fill('#loginPassword', '');
+  });
+
   await step('admin creates an operation', async () => {
     await login(admin, 'admin@local.test');
     await admin.click('#btnNoOpCreate');

@@ -22,6 +22,31 @@ body {
 
 summary::-webkit-details-marker { display: none; }
 
+/* Login (same in every theme): dark fields with the label inside, an eye to
+   show the password, a white pill button and a copyright band at the bottom. */
+.login-field { border-radius: 1.5rem; background: rgba(255, 255, 255, 0.12); transition: box-shadow 0.15s; }
+.login-field:focus-within { box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.9); }
+.login-field label { display: block; padding: 0.7rem 1.5rem 0; font-size: 0.8125rem; line-height: 1.1rem; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.82); text-align: left; }
+.login-field input {
+  display: block; width: 100%; min-height: 2.75rem; padding: 0.15rem 1.5rem 0.7rem; border: 0; border-radius: 0 0 1.5rem 1.5rem;
+  background: transparent; color: #fff; font-size: 1rem; caret-color: #fff; outline: none;
+}
+.login-field input::placeholder { color: rgba(255, 255, 255, 0.45); }
+.login-field input:-webkit-autofill { -webkit-text-fill-color: #fff; transition: background-color 600000s 0s; }
+.login-eye { flex: none; width: 3rem; height: 3rem; margin-right: 0.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; color: #fff; }
+.login-eye:hover { background: rgba(255, 255, 255, 0.12); }
+.login-primary {
+  width: 100%; min-height: 3.5rem; border-radius: 9999px; background: #fff; color: #0f2b29;
+  font-size: 1rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.7); transition: background-color 0.15s;
+}
+.login-primary:hover { background: #e7f3ef; }
+.login-primary:disabled { opacity: 0.7; }
+.login-footer {
+  padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); background: rgba(2, 10, 10, 0.55);
+  color: rgba(255, 255, 255, 0.85); font-size: 0.8125rem; line-height: 1.4; text-align: center;
+}
+
 /* Date, time and operation pickers: the real field is transparent on top of
    a face that shows the value in our format. Keyboard focus shows on the face. */
 .picker:focus-within .picker-face { outline: 2px solid rgb(var(--c-teal-700)); outline-offset: 1px; }

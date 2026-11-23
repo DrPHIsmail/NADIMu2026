@@ -31,21 +31,7 @@
 /* Kod 2 key when selected: dark text on the yellow/orange key. */
 :is([data-theme='rujukan'], [data-theme='lapangan']) .status-btn.bg-amber-500 { color: rgb(var(--c-slate-950)); }
 
-/* Login: light page, white card, ink button. */
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView.nadi-hero { background: rgb(var(--c-slate-100)); background-image: none; }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1,
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1 > span { color: rgb(var(--c-slate-950)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView h1 + p { color: rgb(var(--c-slate-600)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginView img { filter: none; }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm {
-  background: #fff; border-color: rgb(var(--c-slate-200)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--sh-lg);
-}
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm label { color: rgb(var(--c-slate-700)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm input { background: #fff; border-color: rgb(var(--c-slate-300)); color: rgb(var(--c-slate-950)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm input::placeholder { color: rgb(var(--c-slate-500)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginForm p { color: rgb(var(--c-slate-600)); }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginButton { background: rgb(var(--c-slate-950)); color: #fff; letter-spacing: 0; }
-:is([data-theme='rujukan'], [data-theme='lapangan']) #loginButton:hover { background: rgb(var(--c-slate-800)); }
+/* Login: one design for every theme (dark fields, white pill button), see src/tailwind.css. */
 
 /* Dashboard score cards: no tinted title band; the number in ink. */
 :is([data-theme='rujukan'], [data-theme='lapangan']) .score-card { border-color: rgb(var(--c-slate-200)); }

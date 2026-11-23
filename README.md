@@ -55,7 +55,7 @@ supabase/migrations/   Skema, enjin indikator & peraturan susulan, API (versi = 
 supabase/tests/        Ujian SQL (keselamatan, KPI, notis/portal, tugasan, data peribadi, demo)
 web/                   App staf + portal penduduk (fail statik yang dihoskan)
 scripts/               Ujian tempatan, ujian beban, pelayan dev yang meniru Supabase
-tests/e2e/             Ujian pelayar (Playwright) — 17 senario dua pengguna
+tests/e2e/             Ujian pelayar (Playwright) — 18 senario dua pengguna
 docs/                  Dokumentasi
 ```
 
@@ -65,7 +65,7 @@ docs/                  Dokumentasi
 |---|---|
 | `npm run test:sql` | Migrasi + ujian SQL pada PostgreSQL tempatan |
 | `npm run test:load` | Ujian beban serentak (pgbench); jalankan selepas `scripts/db-test.sh --migrate-only` |
-| `npm run test:e2e` | 17 senario pelayar: penyelia + petugas + penduduk, borang A → B → C, pemakluman komuniti, luar talian, pengesahan, WhatsApp, Mod Demo, paparan latihan |
+| `npm run test:e2e` | 18 senario pelayar: penyelia + petugas + penduduk, borang A → B → C, pemakluman komuniti, luar talian, pengesahan, WhatsApp, Mod Demo, paparan latihan |
 | `npm run test:layout` | Audit susun atur pada saiz telefon, tablet dan desktop (tiada teks terpotong, bertindih atau skrol mendatar) |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css` |
 
