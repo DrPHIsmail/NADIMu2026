@@ -341,6 +341,30 @@ try {
     if (!addresses.includes('No 5 Jalan Ujian') || addresses.length < 4) throw new Error(`visit rows: ${addresses}`);
   });
 
+  await step('access by district: an officer limited to Muallim does not see the Kinta operation', async () => {
+    await admin.click('#btnUserMenu');
+    if ((await admin.textContent('#userMenuAccess')).trim() !== 'Akses: semua daerah (Perak)') throw new Error('admin access line');
+    await admin.click('#btnOpenAdmin');
+    await admin.waitForSelector('#staffForm');
+    const row = admin.locator('#staffRows tr', { hasText: 'petugas2@local.test' });
+    await row.locator('[data-edit]').click();
+    await admin.selectOption('#sDistrict', 'Muallim');
+    await admin.click('#staffForm button[type="submit"]');
+    await admin.waitForSelector('#staffRows tr:has-text("petugas2@local.test") >> text=PKD Muallim');
+    await admin.click('[role="dialog"] [data-close]');
+    await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
+
+    const otherCtx = await browser.newContext({ ...devices['Pixel 7'] });
+    const other = await otherCtx.newPage();
+    track(other, 'petugas2');
+    await login(other, 'petugas2@local.test');
+    const ops = await other.$$eval('#opSelect option', (os) => os.map((o) => o.textContent));
+    if (ops.some((t) => /Kg\. Ujian E2E/.test(t))) throw new Error(`officer of Muallim sees: ${ops}`);
+    await other.click('#btnUserMenu');
+    if ((await other.textContent('#userMenuAccess')).trim() !== 'Akses: PKD Muallim') throw new Error('officer access line');
+    await otherCtx.close();
+  });
+
   await step('Bahagian D verification locks field entry', async () => {
     await tab(admin, 'pasukan');
     await admin.fill('#vName', 'Dr. Pengesah Ujian');

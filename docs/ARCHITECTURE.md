@@ -31,7 +31,7 @@ Klien hanya memaparkan data dan menghantar permintaan. Ini menyelesaikan punca u
 |---|---|
 | `operations` | Satu operasi ACD: daerah (salah satu `ref_districts`), lokaliti, tarikh, bilangan pasukan, ambang susulan, status DRAF → AKTIF → SELESAI → DISAHKAN |
 | `ref_districts` | 12 daerah Negeri Perak (rujukan untuk borang operasi dan eksport Excel) |
-| `staff_profiles` | Profil staf (pautan ke `auth.users`), peranan, aktif/tidak |
+| `staff_profiles` | Profil staf (pautan ke `auth.users`), peranan, daerah akses (kosong = semua daerah), aktif/tidak |
 | `operation_staff` | Pencalonan petugas (roster) setiap operasi dan pasukan |
 | `premises` | Daftar premis setiap operasi: kod `PRM-<lokaliti>-NNN`, alamat ternormal, koordinat, bendera pendua, `merged_into` |
 | `visits` | Setiap lawatan fizikal (ID dijana peranti), Kod 1/2/3/4/6, saringan, gejala, tindakan lapangan, GPS. Satu lawatan boleh ada beberapa tindakan lapangan; ia disimpan dalam `field_action` dipisahkan `; ` (contoh `Pendidikan Kesihatan; Notis Seksyen 8(1)`). |

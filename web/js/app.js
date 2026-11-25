@@ -1,6 +1,6 @@
 // NADI Muallim staff app — bootstrap, session, data loading, realtime, tabs.
 import { sb, rpc } from './api.js';
-import { ctx, isSupervisor, isAdmin, currentOp } from './ctx.js';
+import { ctx, isSupervisor, isAdmin, currentOp, myDistrict } from './ctx.js';
 import * as outbox from './outbox.js';
 import { $, $$, esc, toast, fmtOpDate, fmtTime, fmtClock, relTime, mapUrl, debounce, pickerFields } from './util.js';
 import { openModal, closeModal, modalHeader } from './modal.js';
@@ -259,6 +259,8 @@ function renderHeader() {
   $('#userInitials').textContent = initials(p?.full_name);
   $('#userMenuName').textContent = p?.full_name || '';
   $('#userMenuRole').textContent = `${({ admin: 'Pentadbir', penyelia: 'Penyelia', petugas: 'Petugas' })[p?.role] || ''} · ${p?.email || ''}`;
+  // The server shows only the operations this account may see; this says which.
+  $('#userMenuAccess').textContent = myDistrict() ? `Akses: PKD ${myDistrict()}` : 'Akses: semua daerah (Perak)';
   $$('.supervisor-only').forEach((el) => el.classList.toggle('hidden', !isSupervisor()));
   $('#btnOpenAdmin').classList.toggle('hidden', !isAdmin());
   $('#btnOpenAudit').classList.toggle('hidden', !isSupervisor());

@@ -1,10 +1,10 @@
 // Excel export: the ACD results of one day by district and locality, in one
 // workbook with a dashboard sheet. ExcelJS (web/vendor/exceljs.min.js, MIT) is
 // about 1 MB, so it is loaded only when an export is made.
-import { ctx, currentOp } from '../ctx.js';
+import { ctx, currentOp, myDistrict } from '../ctx.js';
 import { esc, toast, downloadFile, fmtOpDate, fmtDateTime, fmtStamp, pickerField, todayIso } from '../util.js';
 import { modalHeader } from '../modal.js';
-import { districtList, districtOf } from './operation.js';
+import { allowedDistricts, districtOf } from './operation.js';
 
 const S = ctx.state;
 const ALL = '__semua__';
@@ -49,8 +49,8 @@ export function openExportDialog({ onCsv } = {}) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="block min-w-0"><span class="block text-xs font-bold text-slate-700 mb-1">Daerah</span>
           <select id="xDistrict" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
-            <option value="${ALL}">Semua daerah (Perak)</option>
-            ${districtList().map((d) => `<option ${d === districtOf(op) ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+            ${myDistrict() ? '' : `<option value="${ALL}">Semua daerah (Perak)</option>`}
+            ${allowedDistricts().map((d) => `<option ${d === districtOf(op) ? 'selected' : ''}>${esc(d)}</option>`).join('')}
           </select></label>
         <label class="block min-w-0"><span class="block text-xs font-bold text-slate-700 mb-1">Tarikh operasi</span>
           ${pickerField({ id: 'xDate', type: 'date', value: op?.op_date || todayIso(), label: 'Tarikh operasi' })}</label>

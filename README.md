@@ -8,7 +8,7 @@ Sistem rekod *Active Case Detection* (ACD) denggi. Ia mengandungi:
 - senarai susulan berkeutamaan (P1–P5);
 - pengesahan laporan (Bahagian D);
 - paparan latihan: app sebenar dalam bingkai telefon 3D untuk taklimat anggota (`latihan.html`);
-- operasi mengikut daerah (12 daerah Perak) dan lokaliti, dengan eksport Excel sehari mengikut daerah: helaian Dashboard, Pasukan, Rekod Lawatan dan Nota dalam satu fail.
+- operasi dan akses data mengikut daerah (12 daerah Perak; staf hanya melihat data daerahnya, pentadbir negeri melihat semua) dan lokaliti, dengan eksport Excel sehari mengikut daerah: helaian Dashboard, Pasukan, Rekod Lawatan dan Nota dalam satu fail.
 
 Ia dibina semula daripada versi Google Apps Script + Google Sheets. Konsep dan fungsi asal dikekalkan, tetapi data, pengiraan dan keselamatan kini dipegang oleh pangkalan data (Supabase/PostgreSQL).
 
@@ -22,7 +22,7 @@ Ia dibina semula daripada versi Google Apps Script + Google Sheets. Konsep dan f
 
 | Perkara | Status |
 |---|---|
-| Pangkalan data: projek Supabase `ixgsinijcbzwnahocupt`, **Singapura** | **Dipasang** (8 migrasi). Skema di Supabase sepadan dengan kod repo: fungsi, geran fungsi, lajur, kekangan, indeks dan polisi (disemak semula 21/11/2026). |
+| Pangkalan data: projek Supabase `ixgsinijcbzwnahocupt`, **Singapura** | **Dipasang** (9 migrasi). Skema di Supabase sepadan dengan kod repo: fungsi, geran fungsi, lajur, kekangan, indeks dan polisi (disemak semula 21/11/2026). |
 | Ujian asap di Supabase sebenar (data demo penuh, dalam transaksi yang di-rollback) | **Lulus**: semua angka KPI sama dengan ujian tempatan |
 | Realtime di projek sebenar | **Lulus**: event tiba ±0.25 s selepas simpan selesai |
 | App web sebenar dalam Chromium, disambung ke Supabase sebenar | **Lulus**: dashboard penyelia berubah sendiri ±4 s selepas petugas simpan; alert P1 ±4.5 s; 0 ralat |
@@ -56,7 +56,7 @@ supabase/migrations/   Skema, enjin indikator & peraturan susulan, API (versi = 
 supabase/tests/        Ujian SQL (keselamatan, KPI, notis/portal, tugasan, data peribadi, demo)
 web/                   App staf + portal penduduk (fail statik yang dihoskan)
 scripts/               Ujian tempatan, ujian beban, pelayan dev yang meniru Supabase
-tests/e2e/             Ujian pelayar (Playwright) — 19 senario dua pengguna
+tests/e2e/             Ujian pelayar (Playwright) — 20 senario dua pengguna
 docs/                  Dokumentasi
 ```
 
@@ -66,7 +66,7 @@ docs/                  Dokumentasi
 |---|---|
 | `npm run test:sql` | Migrasi + ujian SQL pada PostgreSQL tempatan |
 | `npm run test:load` | Ujian beban serentak (pgbench); jalankan selepas `scripts/db-test.sh --migrate-only` |
-| `npm run test:e2e` | 19 senario pelayar: penyelia + petugas + penduduk, daerah, borang A → B → C, pemakluman komuniti, luar talian, pengesahan, WhatsApp, eksport Excel, Mod Demo, paparan latihan |
+| `npm run test:e2e` | 20 senario pelayar: penyelia + petugas + penduduk, daerah, borang A → B → C, pemakluman komuniti, luar talian, pengesahan, WhatsApp, eksport Excel, Mod Demo, paparan latihan |
 | `npm run test:layout` | Audit susun atur pada saiz telefon, tablet dan desktop (tiada teks terpotong, bertindih atau skrol mendatar) |
 | `npm run build:css` | Kompil Tailwind ke `web/assets/app.css` |
 

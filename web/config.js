@@ -12,5 +12,5 @@ window.NADIMU_CONFIG = {
   // style) or 'asal' (the original look). Preview without changing it: add
   // ?tema=rujukan to the app's address. See docs/DEPLOY.md, "Tukar tema".
   theme: 'lapangan',
-  appVersion: '1.4.0'
+  appVersion: '1.5.0'
 };

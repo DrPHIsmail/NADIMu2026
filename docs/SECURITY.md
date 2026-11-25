@@ -29,6 +29,18 @@ Sistem ini menyimpan data kesihatan dan maklumat peribadi penduduk. Dokumen ini 
 
 Pengguna yang berjaya log masuk tetapi **tiada profil staf aktif** tidak dapat berbuat apa-apa: semua RPC menolak dengan `NOT_AUTHORIZED` dan RLS memulangkan 0 baris. Ini disahkan di projek sebenar. Walaupun begitu, **pendaftaran awam mesti dimatikan** (lihat DEPLOY langkah 1).
 
+## Akses mengikut daerah
+
+Setiap akaun staf mempunyai **daerah** (salah satu daripada 12 daerah Perak) atau **Semua daerah** (pentadbir negeri). Daerah ditetapkan oleh pentadbir dalam **Urus akaun petugas**. Ia tidak dipilih semasa log masuk, dan pengguna tidak boleh menukarnya sendiri. Selepas log masuk, pelayan menapis setiap permintaan mengikut daerah akaun itu:
+
+- **Membaca:** polisi RLS. Staf hanya melihat operasi daerahnya, serta premis, lawatan, data peribadi, notis, respons, tugasan, alert, roster, snapshot dan log audit bagi operasi tersebut. Realtime mengikut polisi yang sama.
+- **Menulis:** trigger `app.guard_district` pada jadual operasi menolak sebarang perubahan oleh staf ke operasi di luar daerahnya (`DISTRICT_DENIED`), walau melalui fungsi mana pun.
+- **Fungsi yang memulangkan data tanpa menulis** menyemak daerah sendiri: token QR (`get_notice_token`), rekod lawatan yang dihantar semula, dan operasi yang boleh ditulis.
+- **Pentadbiran staf:** pentadbir daerah hanya melihat dan mengurus staf daerahnya, dan tidak boleh memberi akses semua daerah. Hanya pentadbir semua daerah boleh berbuat demikian. Pentadbir semua daerah yang aktif terakhir tidak boleh dibuang atau dihadkan (`LAST_SUPERADMIN`).
+- **Portal penduduk** (tanpa log masuk) tidak terjejas.
+
+Semasa ciri ini dipasang (25/11/2026), pentadbir sedia ada kekal dengan akses semua daerah, manakala penyelia dan petugas sedia ada ditetapkan kepada Muallim.
+
 Operasi berstatus **DISAHKAN** dikunci: semua penulisan lapangan ditolak (`OPERATION_LOCKED`) sehingga admin membukanya semula dengan sebab yang direkod.
 
 ## Data peribadi

@@ -31,6 +31,8 @@ export const ctx = {
 export const role = () => ctx.state.profile?.role || null;
 export const isAdmin = () => role() === 'admin';
 export const isSupervisor = () => role() === 'admin' || role() === 'penyelia';
+// District of the signed-in account; null means every district (all-district admin).
+export const myDistrict = () => ctx.state.profile?.district || null;
 export const currentOp = () => ctx.state.dash?.operation || null;
 export const opLocked = () => currentOp()?.status === 'DISAHKAN';
 export const teamCount = () => currentOp()?.team_count || 6;

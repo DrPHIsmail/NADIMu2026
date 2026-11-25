@@ -1,5 +1,5 @@
 // Operation details (create / edit / status), community notification (Fungsi A), audit trail.
-import { ctx, currentOp, isSupervisor } from '../ctx.js';
+import { ctx, currentOp, isSupervisor, myDistrict } from '../ctx.js';
 import { $, esc, toast, copyText, fmtOpDate, fmtDateTime, fmtClock, fmtStamp, parseClock, pickerField } from '../util.js';
 
 // Districts of Perak: the server list (get_reference) is used when loaded.
@@ -8,6 +8,8 @@ export const DISTRICTS = ['Bagan Datuk', 'Batang Padang', 'Hilir Perak', 'Hulu P
 const DISTRICT_KEY = 'nadimu:daerah';
 export const districtList = () => (S.ref?.districts?.length ? S.ref.districts : DISTRICTS);
 export const districtOf = (op) => op?.district || 'Muallim';
+// Districts this account may work in: its own, or all for an all-district account.
+export const allowedDistricts = () => (myDistrict() ? [myDistrict()] : districtList());
 function lastDistrict() {
   try { return localStorage.getItem(DISTRICT_KEY) || ''; } catch (_) { return ''; }
 }
@@ -53,7 +55,7 @@ function openOpModal(op) {
   const isNew = !op;
   // A new operation starts in the district last chosen on this device, else that of the operation on screen.
   const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, is_demo: S.demo,
-    district: lastDistrict() || districtOf(currentOp()) };
+    district: [lastDistrict(), districtOf(currentOp())].find((d) => allowedDistricts().includes(d)) || allowedDistricts()[0] };
   const dlg = ctx.openModal(`${modalHeader('Pengurusan operasi', isNew ? 'Mulakan Operasi ACD Baharu' : `Kemas kini ${esc(op.code)}`)}
     <form id="opForm" class="p-5 space-y-3 text-xs">
       ${isNew ? `<div><label for="f_code" class="block font-bold mb-1">ID operasi (kosongkan untuk auto, cth. OP-KETO-20261120)</label>
@@ -62,7 +64,7 @@ function openOpModal(op) {
         ${FIELDS.map(([k, label, type, max, ph]) => `<div class="${['locality', 'access_notes', 'referral_facilities'].includes(k) ? 'sm:col-span-2' : ''}">
           <label for="f_${k}" class="block font-bold mb-1">${label}</label>
           ${type === 'district' ? `<select id="f_district" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
-            ${districtList().map((d) => `<option ${d === districtOf(v) ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>`
+            ${allowedDistricts().map((d) => `<option ${d === districtOf(v) ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>`
             : type === 'date' || type === 'time' ? pickerFieldFor(k, label, type, v[k]) : `<input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
             value="${esc(v[k] ?? '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" ${k === 'locality' ? 'required' : ''} />`}</div>`).join('')}
       </div>
