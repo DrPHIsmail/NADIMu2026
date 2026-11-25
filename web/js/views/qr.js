@@ -12,7 +12,7 @@ export function showNotice(n) {
   const dlg = ctx.openModal(`${modalHeader('Notis QR susulan', `Notis ${esc(n.code)}`)}
     <div class="p-5 space-y-4">
       <div class="border-2 border-slate-800 rounded-2xl p-4 text-center space-y-2">
-        <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-900">Pejabat Kesihatan Daerah Muallim</div>
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-900">Pejabat Kesihatan Daerah ${esc(op?.district || 'Muallim')}</div>
         <div class="text-xs font-extrabold">NOTIS LAWATAN SUSULAN SARINGAN KESIHATAN (ACD DENGGI)</div>
         <p class="text-[11px] text-slate-600">Imbas kod QR untuk menghantar maklum balas saringan atau memohon masa lawatan semula.</p>
         <div id="qrBox" class="w-48 h-48 mx-auto"></div>
@@ -102,7 +102,7 @@ export function printCards(notices) {
       ${page.map((n, i) => `
         <div class="print-card">
           <div class="flex items-center justify-between border-b border-slate-300 pb-1">
-            <span class="text-[9px] font-extrabold uppercase tracking-wider">PKD Muallim · ACD Denggi</span>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">PKD ${esc(op?.district || 'Muallim')} · ACD Denggi</span>
             <span class="text-[9px] font-mono font-bold">${esc(n.code)}</span>
           </div>
           <div class="text-[11px] font-extrabold mt-1">NOTIS LAWATAN SUSULAN SARINGAN KESIHATAN</div>

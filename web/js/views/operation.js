@@ -2,8 +2,15 @@
 import { ctx, currentOp, isSupervisor } from '../ctx.js';
 import { $, esc, toast, copyText, fmtOpDate, fmtDateTime, fmtClock, fmtStamp, parseClock, pickerField } from '../util.js';
 
-// District named in the community notices.
-const DISTRICT = 'Muallim';
+// Districts of Perak: the server list (get_reference) is used when loaded.
+export const DISTRICTS = ['Bagan Datuk', 'Batang Padang', 'Hilir Perak', 'Hulu Perak', 'Kampar', 'Kerian', 'Kinta',
+  'Kuala Kangsar', 'Larut, Matang dan Selama', 'Manjung', 'Muallim', 'Perak Tengah'];
+const DISTRICT_KEY = 'nadimu:daerah';
+export const districtList = () => (S.ref?.districts?.length ? S.ref.districts : DISTRICTS);
+export const districtOf = (op) => op?.district || 'Muallim';
+function lastDistrict() {
+  try { return localStorage.getItem(DISTRICT_KEY) || ''; } catch (_) { return ''; }
+}
 // Last line of every notice: when it was generated (refreshed when copied).
 const STAMP_LABEL = 'Makluman dijana:';
 import { modalHeader } from '../modal.js';
@@ -20,6 +27,7 @@ export function init() {
 }
 
 const FIELDS = [
+  ['district', 'Daerah (Perak) *', 'district'],
   ['locality', 'Nama lokaliti / taman / kampung *', 'text', 120],
   ['op_date', 'Tarikh operasi', 'date'],
   ['assembly_time', 'Masa berkumpul petugas', 'time'],
@@ -43,7 +51,9 @@ const FIELDS = [
 function openOpModal(op) {
   if (!isSupervisor()) return;
   const isNew = !op;
-  const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, is_demo: S.demo };
+  // A new operation starts in the district last chosen on this device, else that of the operation on screen.
+  const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, is_demo: S.demo,
+    district: lastDistrict() || districtOf(currentOp()) };
   const dlg = ctx.openModal(`${modalHeader('Pengurusan operasi', isNew ? 'Mulakan Operasi ACD Baharu' : `Kemas kini ${esc(op.code)}`)}
     <form id="opForm" class="p-5 space-y-3 text-xs">
       ${isNew ? `<div><label for="f_code" class="block font-bold mb-1">ID operasi (kosongkan untuk auto, cth. OP-KETO-20261120)</label>
@@ -51,7 +61,9 @@ function openOpModal(op) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${FIELDS.map(([k, label, type, max, ph]) => `<div class="${['locality', 'access_notes', 'referral_facilities'].includes(k) ? 'sm:col-span-2' : ''}">
           <label for="f_${k}" class="block font-bold mb-1">${label}</label>
-          ${type === 'date' || type === 'time' ? pickerFieldFor(k, label, type, v[k]) : `<input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
+          ${type === 'district' ? `<select id="f_district" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
+            ${districtList().map((d) => `<option ${d === districtOf(v) ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>`
+            : type === 'date' || type === 'time' ? pickerFieldFor(k, label, type, v[k]) : `<input id="f_${k}" type="${type}" ${type === 'number' ? 'step="any"' : ''} ${max ? `maxlength="${max}"` : ''} ${ph ? `placeholder="${esc(ph)}"` : ''}
             value="${esc(v[k] ?? '')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" ${k === 'locality' ? 'required' : ''} />`}</div>`).join('')}
       </div>
       ${isNew ? `<label class="flex items-center gap-2 font-bold"><input id="f_is_demo" type="checkbox" ${v.is_demo ? 'checked' : ''} class="w-4 h-4" /> Operasi demo / latihan (dipisahkan daripada data sebenar)</label>` : `
@@ -72,6 +84,7 @@ function openOpModal(op) {
     e.preventDefault();
     const p = {};
     for (const [k] of FIELDS) p[k] = dlg.querySelector(`#f_${k}`).value;
+    try { localStorage.setItem(DISTRICT_KEY, p.district); } catch (_) { /* private window */ }
     if (isNew) {
       p.code = dlg.querySelector('#f_code').value.trim().toUpperCase();
       p.is_demo = dlg.querySelector('#f_is_demo').checked;
@@ -115,7 +128,7 @@ function pemaklumanText(f) {
     return [
       'Assalamualaikum dan salam sejahtera.', '', 'PEMAKLUMAN AKTIVITI ACD DENGGI', '',
       `Lokaliti: ${f.loc}`, `Tarikh: ${f.date}`, `Masa operasi: ${f.time}`, '',
-      'Pasukan PKD Muallim akan menjalankan lawatan dan saringan kesihatan berkaitan aktiviti kawalan denggi di lokaliti ini.', '',
+      `Pasukan PKD ${f.district} akan menjalankan lawatan dan saringan kesihatan berkaitan aktiviti kawalan denggi di lokaliti ini.`, '',
       `Mohon bantuan pihak ${recipient} memaklumkan penduduk dan menyelaraskan akses pasukan, jika berkaitan. Penduduk boleh mendapatkan pengesahan melalui penyelaras yang dinyatakan.`,
       ...(f.note ? ['', `Makluman tambahan: ${f.note}`] : []),
       '', `Penyelaras: ${f.coord}`, `No. rasmi: ${f.phone}`, '', 'Terima kasih atas kerjasama.',
@@ -124,9 +137,9 @@ function pemaklumanText(f) {
   }
   // Edaran penduduk: PKD outbreak-locality announcement (template from PKD, 21/11/2026).
   return [
-    `🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD ${DISTRICT.toUpperCase()} 🚨`, '',
+    `🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD ${f.district.toUpperCase()} 🚨`, '',
     `Untuk makluman semua penduduk, ${f.loc} kini telah diisytiharkan sebagai KAWASAN WABAK DENGGI.`, '',
-    `Susulan daripada pengisytiharan ini, pasukan kesihatan dari Pejabat Kesihatan Daerah (PKD) ${DISTRICT} akan menjalankan lawatan dari rumah ke rumah bagi Saringan Demam Denggi (ACD) dan pemeriksaan persekitaran mengikut ketetapan berikut:`,
+    `Susulan daripada pengisytiharan ini, pasukan kesihatan dari Pejabat Kesihatan Daerah (PKD) ${f.district} akan menjalankan lawatan dari rumah ke rumah bagi Saringan Demam Denggi (ACD) dan pemeriksaan persekitaran mengikut ketetapan berikut:`,
     `📍 Lokaliti: ${f.loc}`,
     `📅 Tarikh: ${f.date}`,
     `⏰ Masa Operasi: ${f.time}`, '',
@@ -135,7 +148,7 @@ function pemaklumanText(f) {
     '2. Jika anda tiada di rumah semasa lawatan, Kad Notis Susulan berimbas kod QR rasmi akan ditinggalkan di premis untuk tindakan anda selanjutnya.',
     '3. Sila luangkan masa 10 minit untuk mencari dan memusnahkan tempat pembiakan nyamuk Aedes di sekitar rumah anda.', '',
     ...(f.note ? [`Makluman tambahan: ${f.note}`, ''] : []),
-    `Sebarang pengesahan atau pertanyaan lanjut boleh hubungi Penyelaras PKD ${DISTRICT}${f.coord ? ` (${f.coord})` : ''}${f.phone ? ` di talian ${f.phone}` : ''}.`, '',
+    `Sebarang pengesahan atau pertanyaan lanjut boleh hubungi Penyelaras PKD ${f.district}${f.coord ? ` (${f.coord})` : ''}${f.phone ? ` di talian ${f.phone}` : ''}.`, '',
     `Kerjasama erat komuniti ${f.loc} amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!`,
     '', `${STAMP_LABEL} ${f.stamp}`
   ].join('\n');
@@ -171,6 +184,7 @@ function openPemakluman() {
     const f = Object.fromEntries(['loc', 'date', 'start', 'end', 'recType', 'recName', 'coord', 'phone', 'note'].map((k) => [k, dlg.querySelector(`#n_${k}`).value.trim()]));
     f.date = fmtOpDate(f.date);   // 21/11/2026 (Sabtu): the day name always matches the date
     f.time = timeRange(f.start, f.end);
+    f.district = districtOf(op);
     f.stamp = fmtStamp();
     dlg.querySelector('#n_preview').value = pemaklumanText(f);
     dlg.querySelectorAll('.tpl').forEach((b) => {

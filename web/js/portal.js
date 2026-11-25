@@ -33,10 +33,20 @@ function boxes(list, cls) {
     </label>`).join('');
 }
 
+// The notice names the district (PKD) of its operation.
+let pkd = 'PKD';
+function setDistrict(district) {
+  if (!district) return;
+  pkd = `PKD ${district}`;
+  $('#pPkdName').textContent = `Pejabat Kesihatan Daerah ${district}`;
+  $('#pPkdShort').textContent = pkd;
+  document.title = `Maklum Balas Saringan Kesihatan ACD — ${pkd}`;
+}
+
 function showError(message, phone) {
   $('#residentForm').classList.add('hidden');
   $('#errorBox').classList.remove('hidden');
-  $('#errorText').textContent = `${message} ${phone ? `Sila hubungi talian rasmi PKD Muallim di ${phone}.` : 'Sila hubungi Pejabat Kesihatan Daerah Muallim.'}`;
+  $('#errorText').textContent = `${message} ${phone ? `Sila hubungi talian rasmi ${pkd} di ${phone}.` : `Sila hubungi Pejabat Kesihatan Daerah (${pkd}) yang mengeluarkan notis ini.`}`;
   $('#pBadge').textContent = 'Tidak sah';
   $('#pBadge').className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800';
 }
@@ -72,7 +82,7 @@ async function submit(e) {
   const btn = $('#btnSubmit');
   btn.disabled = true;
   btn.textContent = 'Sedang menghantar…';
-  status('Menghantar maklum balas ke pelayan PKD Muallim…');
+  status(`Menghantar maklum balas ke pelayan ${pkd}…`);
   try {
     const { data, error } = await sb.rpc('portal_submit', {
       p_token: token,
@@ -132,9 +142,11 @@ async function boot() {
     if (!data.valid) {
       $('#pLocality').textContent = 'Notis tidak sah';
       $('#pPhone').textContent = data.official_phone || '-';
+      setDistrict(data.district);
       showError(data.message, data.official_phone);
       return;
     }
+    setDistrict(data.district);
     $('#pLocality').textContent = `Lokaliti: ${data.locality}`;
     $('#pNotice').textContent = data.notice_code;
     $('#pPremise').textContent = data.premise_code;

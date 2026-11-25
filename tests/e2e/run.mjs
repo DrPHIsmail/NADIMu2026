@@ -8,6 +8,7 @@ import fs from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
+const ExcelJS = require('exceljs');
 
 process.env.DEV_DB = process.env.DEV_DB || 'nadimu_e2e';
 const { start, DEV_USERS } = await import('../../scripts/dev-server.mjs');
@@ -77,6 +78,7 @@ try {
     await login(admin, 'admin@local.test');
     await admin.click('#btnNoOpCreate');
     await admin.fill('#f_code', 'OP-E2E-1');
+    await admin.selectOption('#f_district', 'Kinta');
     await admin.fill('#f_locality', 'Kg. Ujian E2E');
     await admin.fill('#f_op_date', '2026-11-20');
     // Date and times come from pickers and are shown as DD/MM/YYYY and 5.30 PM, whatever the browser language
@@ -93,7 +95,7 @@ try {
     await admin.click('#opForm button[type="submit"]');
     await admin.waitForFunction(() => document.querySelector('#opDateTime')?.textContent.includes('OP-E2E-1'));
     const bar = await admin.textContent('#opDateTime');
-    if (!bar.includes('20/11/2026 (Jumaat) | Berkumpul: 5.00 PM | Operasi: 5.30 PM - 7.30 PM')) throw new Error(`operation bar: ${bar}`);
+    if (!bar.includes('OP-E2E-1 | PKD Kinta | 20/11/2026 (Jumaat) | Berkumpul: 5.00 PM | Operasi: 5.30 PM - 7.30 PM')) throw new Error(`operation bar: ${bar}`);
     if ((await admin.textContent('#opSelectText')).trim() !== 'Kg. Ujian E2E · 20/11/2026') throw new Error('operation selector date is not DD/MM/YYYY');
   });
 
@@ -104,11 +106,12 @@ try {
     await admin.click('[data-tpl="resident"]');
     let text = await admin.inputValue('#n_preview');
     for (const line of [
-      '🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD MUALLIM 🚨',
+      '🚨 HEBAHAN KOMUNITI: PENGISYTIHARAN WABAK & SARINGAN KESIHATAN DENGGI (ACD) PKD KINTA 🚨',
+      'pasukan kesihatan dari Pejabat Kesihatan Daerah (PKD) Kinta akan menjalankan',
       'Untuk makluman semua penduduk, Kg. Ujian E2E kini telah diisytiharkan sebagai KAWASAN WABAK DENGGI.',
       '📍 Lokaliti: Kg. Ujian E2E', '📅 Tarikh: 20/11/2026 (Jumaat)', '⏰ Masa Operasi: 5.30 PM hingga 7.30 PM',
       'Makluman tambahan: Sila kurung haiwan peliharaan',
-      'hubungi Penyelaras PKD Muallim (Dr. Penyelaras) di talian 05-0000000.',
+      'hubungi Penyelaras PKD Kinta (Dr. Penyelaras) di talian 05-0000000.',
       'Kerjasama erat komuniti Kg. Ujian E2E amat dihargai bagi memutuskan rantaian jangkitan denggi di kawasan kita. Tiada Aedes, Tiada Denggi!'
     ]) if (!text.includes(line)) throw new Error(`notice is missing: ${line}`);
     if (!/Makluman dijana: \d{2}\/\d{2}\/\d{4}, \d{1,2}\.\d{2} (AM|PM)$/m.test(text)) throw new Error('notice has no generated date and time');
@@ -202,6 +205,9 @@ try {
     track(portal, 'penduduk');
     await portal.waitForSelector('#residentForm:not(.hidden)');
     if (!/Kg\. Ujian E2E/.test(await portal.textContent('#pLocality'))) throw new Error('portal locality missing');
+    if ((await portal.textContent('#pPkdShort')) !== 'PKD Kinta' || (await portal.textContent('#pPkdName')) !== 'Pejabat Kesihatan Daerah Kinta') {
+      throw new Error('portal does not name the PKD of the operation');
+    }
     await portal.check('#fConfirm');
     await portal.fill('#fHousehold', '3');
     await portal.fill('#fScreened', '3');
@@ -306,6 +312,33 @@ try {
     const text = new URL(wa.url()).searchParams.get('text') || '';
     if (!text.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !text.includes('*Pencapaian ACD: 33%*')) throw new Error(`share link text: ${text.slice(0, 200)}`);
     await wa.close();
+  });
+
+  await step('Excel export by district: dashboard, teams and visit records in one workbook', async () => {
+    await tab(admin, 'dashboard');
+    await admin.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+    await admin.click('#btnExportExcel');
+    await admin.waitForSelector('#xGo:not([disabled])');
+    if (await admin.inputValue('#xDistrict') !== 'Kinta') throw new Error('export does not start with the district of the operation');
+    if (!/^1 lokaliti/.test(await admin.textContent('#xCount'))) throw new Error(`operations listed: ${await admin.textContent('#xCount')}`);
+    const [dl] = await Promise.all([admin.waitForEvent('download'), admin.click('#xGo')]);
+    if (dl.suggestedFilename() !== 'Hasil_ACD_PKD_Kinta_20-11-2026.xlsx') throw new Error(`file name ${dl.suggestedFilename()}`);
+    const file = path.join(OUT, dl.suggestedFilename());
+    await dl.saveAs(file);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(file);
+    const names = wb.worksheets.map((w) => w.name).join('|');
+    if (names !== 'Dashboard|Pasukan|Rekod Lawatan|Nota') throw new Error(`sheets: ${names}`);
+    const d = wb.getWorksheet('Dashboard');
+    if (d.getCell('A2').value !== 'PKD Kinta, Negeri Perak') throw new Error(`scope: ${d.getCell('A2').value}`);
+    if (!String(d.getCell('A3').value).startsWith('Tarikh operasi: 20/11/2026 (Jumaat)')) throw new Error(`date line: ${d.getCell('A3').value}`);
+    const row = [2, 5, 6].map((c) => d.getRow(11).getCell(c).value);
+    if (row.join('|') !== 'Kg. Ujian E2E|3|1') throw new Error(`locality row: ${row}`);
+    if (d.getRow(12).getCell(2).value !== 'JUMLAH PKD KINTA') throw new Error(`total row: ${d.getRow(12).getCell(2).value}`);
+    const visits = wb.getWorksheet('Rekod Lawatan');
+    const addresses = [];
+    visits.eachRow((r, i) => { if (i > 1) addresses.push(r.getCell(7).value); });
+    if (!addresses.includes('No 5 Jalan Ujian') || addresses.length < 4) throw new Error(`visit rows: ${addresses}`);
   });
 
   await step('Bahagian D verification locks field entry', async () => {

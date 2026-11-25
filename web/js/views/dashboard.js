@@ -2,6 +2,7 @@
 import { ctx, kpi, currentOp } from '../ctx.js';
 import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge, fmtClock, fmtStamp } from '../util.js';
 import { modalHeader } from '../modal.js';
+import { openExportDialog } from './excel.js';
 
 const S = ctx.state;
 let teamChart = null;
@@ -13,7 +14,7 @@ export function init() {
   $('#btnShareWhatsapp').addEventListener('click', shareWhatsapp);
   $('#btnCopyWhatsappTop').addEventListener('click', copyWhatsapp);
   $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
-  $('#btnExportCsv').addEventListener('click', exportCsv);
+  $('#btnExportExcel').addEventListener('click', () => openExportDialog({ onCsv: exportCsv }));
   $('#btnPrintReport').addEventListener('click', () => window.print());
   $('#alertsBox').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-ack]');
@@ -247,7 +248,7 @@ function reportText() {
   }
   const t = k.totals;
   return [
-    '*LAPORAN RINGKASAN ACD DENGGI - PKD MUALLIM*',
+    `*LAPORAN RINGKASAN ACD DENGGI - PKD ${(op.district || 'Muallim').toUpperCase()}*`,
     op.is_demo ? '[MOD DEMO — DATA SIMULASI]' : '[DATA OPERASI SEBENAR]',
     `ID Operasi: ${op.code}`,
     `Lokaliti: ${op.locality}`,

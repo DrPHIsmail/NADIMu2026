@@ -267,9 +267,12 @@ function renderHeader() {
 
   const sel = $('#opSelect');
   const list = opsForMode();
-  sel.innerHTML = list.length
-    ? list.map((o) => `<option value="${esc(o.id)}" ${o.id === S.opId ? 'selected' : ''}>${esc(opLabel(o))}</option>`).join('')
-    : '<option value="">(tiada operasi)</option>';
+  // Operations from more than one district are grouped by district.
+  const opt = (o) => `<option value="${esc(o.id)}" ${o.id === S.opId ? 'selected' : ''}>${esc(opLabel(o))}</option>`;
+  const districts = [...new Set(list.map((o) => o.district || 'Muallim'))].sort((a, b) => a.localeCompare(b, 'ms'));
+  sel.innerHTML = !list.length ? '<option value="">(tiada operasi)</option>'
+    : districts.length < 2 ? list.map(opt).join('')
+      : districts.map((d) => `<optgroup label="Daerah ${esc(d)}">${list.filter((o) => (o.district || 'Muallim') === d).map(opt).join('')}</optgroup>`).join('');
   // The selector shows its choice on a face of its own, which wraps instead
   // of cutting off a long locality name and its full DD/MM/YYYY date.
   $('#opSelectText').textContent = sel.options[sel.selectedIndex]?.textContent || '(tiada operasi)';
@@ -281,7 +284,7 @@ function renderHeader() {
     const colours = { DRAF: 'bg-slate-200 text-slate-800', AKTIF: 'bg-emerald-100 text-emerald-800', SELESAI: 'bg-sky-100 text-sky-800', DISAHKAN: 'bg-teal-700 text-white' };
     badge.className = `shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${colours[op.status] || ''}`;
     badge.textContent = op.status;
-    $('#opDateTime').textContent = [op.code, fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${fmtClock(op.assembly_time)}`,
+    $('#opDateTime').textContent = [op.code, `PKD ${op.district || 'Muallim'}`, fmtOpDate(op.op_date), op.assembly_time && `Berkumpul: ${fmtClock(op.assembly_time)}`,
       (op.start_time || op.end_time) && `Operasi: ${fmtClock(op.start_time)} - ${fmtClock(op.end_time)}`].filter(Boolean).join(' | ');
     if (op.assembly_point) {
       map.classList.remove('hidden');

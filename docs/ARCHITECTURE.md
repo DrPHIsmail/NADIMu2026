@@ -29,7 +29,8 @@ Klien hanya memaparkan data dan menghantar permintaan. Ini menyelesaikan punca u
 
 | Jadual (`app.*`) | Isi |
 |---|---|
-| `operations` | Satu operasi ACD: lokaliti, tarikh, bilangan pasukan, ambang susulan, status DRAF → AKTIF → SELESAI → DISAHKAN |
+| `operations` | Satu operasi ACD: daerah (salah satu `ref_districts`), lokaliti, tarikh, bilangan pasukan, ambang susulan, status DRAF → AKTIF → SELESAI → DISAHKAN |
+| `ref_districts` | 12 daerah Negeri Perak (rujukan untuk borang operasi dan eksport Excel) |
 | `staff_profiles` | Profil staf (pautan ke `auth.users`), peranan, aktif/tidak |
 | `operation_staff` | Pencalonan petugas (roster) setiap operasi dan pasukan |
 | `premises` | Daftar premis setiap operasi: kod `PRM-<lokaliti>-NNN`, alamat ternormal, koordinat, bendera pendua, `merged_into` |

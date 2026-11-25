@@ -31,7 +31,7 @@ Skrip menggunakan `PGHOST=/tmp PGPORT=54329 PGUSER=postgres` secara lalai. Tukar
 | `scripts/db-test.sh --migrate-only` | Pasang sahaja (tanpa ujian) |
 | `npm run test:load` | Selepas `--migrate-only`: pgbench, 10 klien serentak, lawatan baharu + ulangan ID yang sama. Menyemak tiada premis yatim, kod berganda atau pendua tidak ditanda. |
 | `npm run dev` | Pelayan dev di `http://127.0.0.1:8787`, meniru Auth + RPC Supabase atas `nadimu_dev`. Pengguna tempatan: `admin@local.test` / `Admin-12345`, `penyelia@local.test` / `Penyelia-12345`, `petugas1@local.test` & `petugas2@local.test` / `Petugas-12345`. Realtime tidak ditiru, jadi app menggunakan kemas kini berkala 20 s. |
-| `npm run test:e2e` | Playwright: 18 senario dua pengguna atas pelayan dev (`nadimu_e2e`) |
+| `npm run test:e2e` | Playwright: 19 senario dua pengguna atas pelayan dev (`nadimu_e2e`) |
 | `npm run test:layout` | Audit susun atur: setiap tab, dialog dan portal pada 360/375/390/768/1280 px, untuk setiap tema (asal, rujukan, lapangan). Gagal jika ada skrol mendatar, elemen keluar skrin, teks/pilihan terpotong, elemen bertindih atau lencana terbalut. Pada lebar telefon (< 768 px) juga gagal jika butang/medan < 44 × 44 px, teks medan < 16 px (iOS mengezum bila disentuh) atau teks < 12 px. Bar yang melekat di bawah skrin (bar Simpan, nav bawah) disemak berasingan. `LAYOUT_SHOTS=1` menyimpan tangkapan skrin. |
 | `npm run build:css` | Jana pemboleh ubah tema (`scripts/build-themes.mjs`, termasuk semakan kontras), kemudian kompil Tailwind ke `web/assets/app.css`. Jalankan selepas mengubah kelas dalam HTML/JS atau tema, dan commit hasilnya. |
 
@@ -58,7 +58,7 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
 ## Mengubah app web
 
 - Tiada bundler. Modul ES dimuat terus oleh pelayar.
-- Perpustakaan pihak ketiga disimpan dalam `web/vendor/` (supabase-js 2.118.0, Chart.js 4.4.1, qrcode-generator 1.4.4), jadi tiada CDN diperlukan.
+- Perpustakaan pihak ketiga disimpan dalam `web/vendor/` (supabase-js 2.118.0, Chart.js 4.4.1, qrcode-generator 1.4.4, ExcelJS 4.4.0 dengan `exceljs.LICENSE.txt`), jadi tiada CDN diperlukan. ExcelJS (±1 MB) dimuat hanya semasa eksport Excel (`web/js/views/excel.js`); E2E membaca fail Excel yang dimuat turun dengan pakej npm `exceljs` yang sama.
 - `web/index.html` dan `web/portal.html` mempunyai meta **Content-Security-Policy** yang ketat. Skrip inline tidak dibenarkan, dan `connect-src` hanya membenarkan URL Supabase projek.
 - Naikkan `VERSION` dalam `web/sw.js` untuk setiap keluaran.
 - **Paparan latihan** (`web/latihan.html`, `web/js/latihan.js`, gaya `.lat-*` dalam `src/tailwind.css`): app dalam `<iframe>` 390 × 844 di dalam bingkai telefon. App staf menolak dijalankan dalam frame (perlindungan *clickjacking*); satu-satunya pengecualian ialah `latihan.html` pada laman yang sama sebagai tetingkap teratas.

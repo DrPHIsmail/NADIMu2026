@@ -2,7 +2,7 @@
 
 | Komponen | Keadaan (20/11/2026) |
 |---|---|
-| Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 7 migrasi dipasang; skema sepadan dengan repo (disemak semula 21/11/2026); ujian asap, Realtime dan app sebenar lulus. |
+| Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 8 migrasi dipasang; skema sepadan dengan repo (disemak semula 25/11/2026); ujian asap, Realtime dan app sebenar lulus. |
 | App web | **Dalam talian**: <https://drphismail.github.io/NADIMu2026/>. Dihoskan di GitHub Pages daripada folder `web/`, dihantar automatik selepas CI lulus. Diuji hujung-ke-hujung pada laman sebenar. |
 | Projek lama Tokyo `qldevnjpedrjicqihzcu` | Tidak digunakan lagi dan kosong; padam (langkah 7). |
 
@@ -141,7 +141,7 @@ Projek `NADIMu2026` (`qldevnjpedrjicqihzcu`, Tokyo) tidak lagi digunakan oleh ap
 Langkah ini telah dibuat sekali (Tokyo → Singapura, 15/11/2026):
 
 1. Cipta projek baharu.
-2. Pasang semua migrasi dalam `supabase/migrations/` (kini 7) **mengikut turutan nama fail**, menggunakan salah satu cara:
+2. Pasang semua migrasi dalam `supabase/migrations/` (kini 8) **mengikut turutan nama fail**, menggunakan salah satu cara:
    - SQL Editor;
    - `supabase link --project-ref <ref>` kemudian `supabase db push`;
    - MCP `apply_migration`.

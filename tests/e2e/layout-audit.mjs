@@ -338,6 +338,11 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
   } catch (e) { errors.push(`${theme} ${vp.w} portal: ${e.message.split('\n')[0]}`); }
   await closeModal(page);
 
+  // Excel export dialog (dashboard, inside the results table)
+  await tab(page, 'dashboard');
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  await modal(page, vp, 'modal-export-excel', () => page.click('#btnExportExcel'), 'modal-export');
+
   // Susulan
   await tab(page, 'susulan');
   await check(page, vp, 'susulan', null, 'susulan');
