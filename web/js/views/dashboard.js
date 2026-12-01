@@ -1,6 +1,6 @@
 // Tab 1: real-time dashboard, alerts, charts, results table, reports.
 import { ctx, kpi, currentOp } from '../ctx.js';
-import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge, fmtClock, fmtStamp } from '../util.js';
+import { $, esc, toast, copyText, downloadFile, csvCell, fmtOpDate, fmtDateTime, statusBadge, fmtClock, fmtStamp, STATUS, mapUrl } from '../util.js';
 import { modalHeader } from '../modal.js';
 import { openExportDialog } from './excel.js';
 
@@ -16,6 +16,19 @@ export function init() {
   $('#btnCopyWhatsapp').addEventListener('click', copyWhatsapp);
   $('#btnExportExcel').addEventListener('click', () => openExportDialog({ onCsv: exportCsv }));
   $('#btnPrintReport').addEventListener('click', () => window.print());
+  $('#briefInWa').addEventListener('change', (e) => {
+    try { localStorage.setItem(BRIEF_KEY, e.target.checked ? '1' : '0'); } catch (_) { /* ignore */ }
+  });
+  const mapCard = $('#mapCard');
+  mapCard.open = mapOpenByDefault();
+  mapCard.addEventListener('toggle', () => {
+    try { localStorage.setItem(MAP_KEY, mapCard.open ? '1' : '0'); } catch (_) { /* ignore */ }
+    if (mapCard.open) drawMap();
+  });
+  $('#btnMapFit').addEventListener('click', () => {
+    mapUserMoved = false;
+    drawMap({ refit: true });
+  });
   $('#alertsBox').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-ack]');
     if (!btn) return;
@@ -138,9 +151,280 @@ export function render() {
     ['Risalah kesihatan diedar', t.risalah, 'bg-indigo-50/60 border-indigo-200 text-indigo-800']
   ].map(([l, v, c]) => `<div class="p-3 rounded-xl border flex items-center justify-between ${c}"><span class="text-xs font-bold">${l}</span><span class="text-xl font-extrabold">${v || 0}</span></div>`).join('');
 
+  renderBrief();
+  drawMap();
   renderCharts(k);
   renderTable(k);
   renderSymptomatic();
+}
+
+// ---------------------------------------------------------------------------
+// Tactical brief: three recommendations from the operation figures. Fixed
+// rules, each with a weight; the three heaviest are shown (stable order on ties).
+// ---------------------------------------------------------------------------
+const COVERAGE_TARGET = 80; // %, the same target as the coverage badge above
+const BRIEF_KEY = 'nadimu:brief-wa';
+const BRIEF_CLS = {
+  crit: 'bg-rose-50 border-rose-200 text-rose-950',
+  warn: 'bg-amber-50 border-amber-200 text-amber-950',
+  ok: 'bg-emerald-50 border-emerald-200 text-emerald-950'
+};
+const BRIEF_NUM = { crit: 'bg-rose-600 text-white', warn: 'bg-amber-500 text-slate-950', ok: 'bg-emerald-600 text-white' };
+
+function briefInWa() {
+  try { return localStorage.getItem(BRIEF_KEY) !== '0'; } catch (_) { return true; }
+}
+
+export function briefItems() {
+  const k = kpi();
+  const op = currentOp();
+  if (!k || !op) return [];
+  const t = k.totals || {};
+  const tk = k.tasks || {};
+  const items = [];
+  const add = (weight, level, text) => items.push({ weight, level, text });
+
+  if (tk.segera > 0) {
+    add(100, 'crit', `${tk.segera} tugasan P1 (tanda amaran) masih terbuka — hubungi isi rumah sekarang dan pastikan rujukan segera ke Jabatan Kecemasan.`);
+  }
+  if (tk.gejala > 0) {
+    add(90, 'crit', `${tk.gejala} premis bergejala (P2) belum selesai — pastikan pemeriksaan dan ujian denggi di klinik kesihatan hari ini.`);
+  }
+  const overdue = (S.tasks || []).filter((x) => x.is_open && x.overdue).length;
+  if (overdue > 0) {
+    add(85, 'warn', `${overdue} rumah melebihi ambang ${op.unresponded_hours || 24} jam tanpa respons QR — jadualkan lawatan semula (cuba waktu petang atau hujung minggu).`);
+  }
+  if (t.lokaliti > 0) {
+    const pct = t.liputan_pct ?? 0;
+    if (pct < COVERAGE_TARGET) {
+      const need = Math.max(0, Math.ceil((t.lokaliti * COVERAGE_TARGET) / 100) - (t.dilawati || 0));
+      const low = (k.teams || []).filter((x) => x.lokaliti > 0)
+        .sort((a, b) => (a.liputan_pct ?? 0) - (b.liputan_pct ?? 0) || a.team - b.team)[0];
+      add(80, 'warn', `Liputan ${pct}% (sasaran ${COVERAGE_TARGET}%): ${need} premis lagi perlu dilawati${low ? ` — utamakan Pasukan ${low.team} (${low.liputan_pct ?? 0}%)` : ''}.`);
+    } else {
+      add(20, 'ok', `Liputan ${pct}% mencapai sasaran ${COVERAGE_TARGET}% — teruskan susulan rumah berkunci untuk liputan penuh.`);
+    }
+  }
+  // QR answers from houses that are still locked (Kod 2, never screened).
+  const byPremise = new Map((S.tasks || []).map((x) => [x.premise_id, x]));
+  const locked = (S.premises || []).filter((p) => !p.ever_visited && p.latest_status === '2');
+  if (locked.length) {
+    const answered = locked.filter((p) => (byPremise.get(p.id)?.response_count || 0) > 0).length;
+    const noNotice = locked.filter((p) => !p.notice && !((byPremise.get(p.id)?.response_count || 0) > 0)).length;
+    const rate = Math.round((100 * answered) / locked.length);
+    if (noNotice > 0) {
+      add(75, 'warn', `${noNotice} rumah berkunci belum diberi notis QR — jana dan tinggalkan kad QR (Cetak Kad QR A4).`);
+    } else if (rate < 50) {
+      add(70, 'warn', `Respons QR rumah berkunci ${rate}% (${answered}/${locked.length}) — kongsi pautan melalui WhatsApp ketua komuniti dan buat lawatan semula.`);
+    } else {
+      add(30, 'ok', `Respons QR rumah berkunci ${rate}% (${answered}/${locked.length}) — semak setiap respons dalam tab Susulan.`);
+    }
+  }
+  if (t.takungan > 0) {
+    add(65 + Math.min(t.takungan, 10), 'warn', `${t.takungan} premis ada takungan/pembiakan Aedes — pastikan dimusnahkan hari ini; pertimbangkan notis penguatkuasaan dan maklumkan unit kawalan vektor.`);
+  } else if (t.dilawati > 0) {
+    add(15, 'ok', 'Tiada takungan Aedes direkodkan setakat ini — teruskan pemeriksaan Bahagian C di setiap premis.');
+  }
+  if (!tk.segera && !tk.gejala && !t.bergejala) {
+    add(10, 'ok', 'Tiada kes bergejala terbuka — teruskan pendidikan kesihatan dan pemantauan gejala penduduk.');
+  }
+  if (!items.length) add(0, 'ok', 'Belum ada data lawatan — mulakan rekod lawatan untuk menjana syor.');
+  return items.sort((a, b) => b.weight - a.weight).slice(0, 3);
+}
+
+function renderBrief() {
+  $('#briefInWa').checked = briefInWa();
+  $('#briefList').innerHTML = briefItems().map((x, i) => `
+    <li class="flex items-start gap-3 p-3 rounded-xl border ${BRIEF_CLS[x.level]}" data-level="${x.level}">
+      <span class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${BRIEF_NUM[x.level]}">${i + 1}</span>
+      <span class="min-w-0 text-xs sm:text-sm leading-snug">${esc(x.text)}</span>
+    </li>`).join('');
+}
+
+// ---------------------------------------------------------------------------
+// Live operation map. Leaflet (web/vendor/leaflet, BSD-2-Clause) is loaded the
+// first time the card is opened. Markers are kept per premise and updated in
+// place, so a live refresh does not close a popup that is being read.
+// ---------------------------------------------------------------------------
+const MAP_KEY = 'nadimu:map-open';
+const MAP_TONES = {
+  red: { color: '#dc2626', label: 'P1 / bergejala' },
+  orange: { color: '#ea580c', label: 'Pembiakan Aedes' },
+  amber: { color: '#f59e0b', label: 'Berkunci / menunggu susulan QR' },
+  green: { color: '#059669', label: 'Dilawati & bersih' },
+  grey: { color: '#78716c', label: 'Lain-lain (kosong / lot kosong)' }
+};
+const P_TIER = { 'Segera': 'P1', 'Perlu semakan gejala': 'P2', 'Perlu pengesahan': 'P3', 'Susulan belum respons': 'P4', 'Tiada gejala dilaporkan': 'P5' };
+let leafletLoading = null;
+let map = null;
+let markerLayer = null;
+const markers = new Map();
+let assemblyMarker = null;
+let mapOpId = null;
+let mapUserMoved = false;
+
+function mapOpenByDefault() {
+  try {
+    const saved = localStorage.getItem(MAP_KEY);
+    if (saved !== null) return saved === '1';
+  } catch (_) { /* ignore */ }
+  return window.innerWidth >= 1024;
+}
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  leafletLoading = leafletLoading || new Promise((resolve, reject) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'vendor/leaflet/leaflet.css';
+    document.head.append(css);
+    const s = document.createElement('script');
+    s.src = 'vendor/leaflet/leaflet.js';
+    s.onload = () => (window.L ? resolve(window.L) : reject(new Error('Pustaka peta tidak dapat dimulakan.')));
+    s.onerror = () => { leafletLoading = null; reject(new Error('Pustaka peta tidak dapat dimuat turun. Semak talian internet.')); };
+    document.head.append(s);
+  });
+  return leafletLoading;
+}
+
+// Colour of a premise: red (warning sign / symptomatic / P1-P2), orange (Aedes
+// breeding found), amber (locked or refused and not yet screened, or waiting
+// for a QR follow-up), green (visited, nothing found), grey (other).
+export function mapPoints() {
+  const tasks = new Map((S.tasks || []).map((t) => [t.premise_id, t]));
+  const breeding = new Set();
+  const warned = new Set();
+  for (const v of S.visits || []) {
+    if (v.voided) continue;
+    if (v.breeding) { breeding.add(v.premise_id); breeding.add(v.premise_code); }
+    if ((v.warning_signs || []).length) { warned.add(v.premise_id); warned.add(v.premise_code); }
+  }
+  const has = (set, p) => set.has(p.id) || set.has(p.code);
+  return (S.premises || [])
+    .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
+    .map((p) => {
+      const task = tasks.get(p.id);
+      const prio = task?.priority || p.task?.priority || null;
+      let tone = 'grey';
+      if (prio === 'Segera' || prio === 'Perlu semakan gejala' || p.max_symptomatic > 0 || has(warned, p)) tone = 'red';
+      else if (has(breeding, p)) tone = 'orange';
+      else if ((!p.ever_visited && ['2', '4'].includes(p.latest_status))
+        || (task?.is_open && ['Perlu pengesahan', 'Susulan belum respons'].includes(prio))) tone = 'amber';
+      else if (p.ever_visited) tone = 'green';
+      return { p, tone, prio, taskOpen: task ? task.is_open : null };
+    });
+}
+
+// PDPA: code, visit status and priority only — no names, telephone numbers or addresses.
+function popupHtml({ p, prio, taskOpen }) {
+  const status = p.latest_status ? `${p.latest_status} - ${STATUS[p.latest_status]?.label || ''}` : 'Belum dilawati';
+  const tier = prio ? `${P_TIER[prio] || '-'} · ${prio}${taskOpen === false ? ' (ditutup)' : ''}` : 'Tiada tugasan susulan';
+  return `<div class="map-pop">
+    <div class="map-pop-code">${esc(p.code)}</div>
+    <div><strong>Status:</strong> ${esc(status)}</div>
+    <div><strong>Keutamaan:</strong> ${esc(tier)}</div>
+    <a class="map-pop-btn" href="${esc(mapUrl(p.latitude, p.longitude))}" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
+  </div>`;
+}
+
+function renderLegend(points) {
+  const count = (tone) => points.filter((x) => x.tone === tone).length;
+  $('#mapLegend').innerHTML = Object.entries(MAP_TONES)
+    .filter(([tone]) => tone !== 'grey' || count('grey') > 0)
+    .map(([tone, t]) => `<span class="inline-flex items-center gap-1.5"><span class="map-dot map-dot-${tone}"></span>${esc(t.label)} <strong>${count(tone)}</strong></span>`)
+    .join('');
+}
+
+// The map never stops the rest of the dashboard: its errors are only logged.
+function drawMap(opts) {
+  renderMap(opts).catch((e) => console.warn('Peta operasi:', e));
+}
+
+async function renderMap({ refit = false } = {}) {
+  const points = mapPoints();
+  const total = (S.premises || []).length;
+  $('#mapSummary').textContent = `${points.length} daripada ${total} premis berkoordinat GPS · dikemas kini secara langsung`;
+  renderLegend(points);
+  const empty = $('#mapEmpty');
+  if (!points.length) {
+    empty.textContent = total
+      ? 'Belum ada premis dengan koordinat GPS. Koordinat direkod semasa lawatan (butang GPS dalam borang) dan akan dipaparkan di sini.'
+      : 'Belum ada premis direkodkan bagi operasi ini.';
+    empty.classList.remove('hidden');
+    $('#mapWrap').classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  $('#mapWrap').classList.remove('hidden');
+  if (!$('#mapCard').open || S.tab !== 'dashboard') return;
+
+  let L;
+  try {
+    L = await loadLeaflet();
+  } catch (e) {
+    empty.textContent = `${e.message} Senarai premis masih tersedia dalam tab Borang dan Susulan.`;
+    empty.classList.remove('hidden');
+    $('#mapWrap').classList.add('hidden');
+    return;
+  }
+  if (!map) {
+    map = L.map('opMap', { scrollWheelZoom: false, attributionControl: true });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    // The tile service asks for a Referer from web pages; the page itself sends
+    // none (meta referrer), so the tiles send only the site origin.
+    L.tileLayer(window.NADIMU_CONFIG?.mapTileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+    map.on('dragstart', () => { mapUserMoved = true; });
+  }
+  if (mapOpId !== S.opId) {
+    markerLayer.clearLayers();
+    markers.clear();
+    assemblyMarker = null;
+    mapOpId = S.opId;
+    mapUserMoved = false;
+    refit = true;
+  }
+  const seen = new Set();
+  for (const pt of points) {
+    seen.add(pt.p.id);
+    const style = { radius: 8, color: '#ffffff', weight: 2, fillColor: MAP_TONES[pt.tone].color, fillOpacity: 0.95 };
+    let m = markers.get(pt.p.id);
+    if (!m) {
+      m = L.circleMarker([pt.p.latitude, pt.p.longitude], style).bindPopup(popupHtml(pt), { maxWidth: 240 });
+      m.addTo(markerLayer);
+      markers.set(pt.p.id, m);
+    } else {
+      m.setLatLng([pt.p.latitude, pt.p.longitude]);
+      m.setStyle(style);
+      m.setPopupContent(popupHtml(pt));
+    }
+    if (pt.tone === 'red') m.bringToFront();
+  }
+  for (const [id, m] of markers) {
+    if (!seen.has(id)) {
+      markerLayer.removeLayer(m);
+      markers.delete(id);
+    }
+  }
+  const op = currentOp();
+  if (op?.assembly_lat != null && op?.assembly_lng != null) {
+    if (!assemblyMarker) {
+      assemblyMarker = L.circleMarker([op.assembly_lat, op.assembly_lng], { radius: 6, color: '#134e4a', weight: 3, fillColor: '#ffffff', fillOpacity: 1 })
+        .bindPopup('<div class="map-pop"><div class="map-pop-code">Titik berkumpul</div></div>')
+        .addTo(markerLayer);
+    } else {
+      assemblyMarker.setLatLng([op.assembly_lat, op.assembly_lng]);
+    }
+  }
+  map.invalidateSize();
+  if (refit || !mapUserMoved) {
+    const bounds = L.latLngBounds(points.map((x) => [x.p.latitude, x.p.longitude]));
+    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+  }
 }
 
 // Chart colours and font come from the active theme (src/themes.generated.css).
@@ -273,7 +557,8 @@ function reportText() {
     '*Persekitaran (Bahagian C):*',
     `- Takungan berpotensi Aedes: ${t.takungan} premis`,
     `- Abate: ${t.abate} premis`,
-    `- Risalah: ${t.risalah} premis`
+    `- Risalah: ${t.risalah} premis`,
+    ...(briefInWa() ? ['', '*SYOR TINDAKAN (automatik):*', ...briefItems().map((x, i) => `${i + 1}. ${x.text}`)] : [])
   ].join('\n');
 }
 

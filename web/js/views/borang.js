@@ -183,7 +183,9 @@ function renderStepUi() {
   $('#btnStepBack').classList.toggle('hidden', i <= 0);
   $('#btnStepNext').classList.toggle('hidden', last);
   $('#btnSaveVisit').classList.toggle('hidden', !last);
-  $('#btnSaveVisitQr').classList.toggle('hidden', !last || form.status === '1' || form.status === '6');
+  // Kod 1: a self-monitoring card for the screened household; Kod 2-4: a follow-up notice.
+  $('#btnSaveVisitQr').classList.toggle('hidden', !last || form.status === '6');
+  $('#btnSaveVisitQr .qr-long').textContent = form.status === '1' ? 'Simpan & Jana Kad Pemantauan' : 'Simpan & Jana QR Susulan';
   const sum = $('#stepSummary');
   sum.classList.toggle('hidden', form.step === 'A');
   if (form.step !== 'A') sum.innerHTML = summaryHtml();

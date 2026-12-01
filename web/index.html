@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ixgsinijcbzwnahocupt.supabase.co wss://ixgsinijcbzwnahocupt.supabase.co; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://ixgsinijcbzwnahocupt.supabase.co wss://ixgsinijcbzwnahocupt.supabase.co; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="NADI Muallim" />
@@ -97,6 +97,7 @@
         </div>
         <button id="btnToggleDemo" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-amber-50 text-amber-800 font-semibold">Mod Demo (latihan)</button>
         <button id="btnOpenAdmin" type="button" class="hidden w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Urus akaun petugas</button>
+        <button id="btnOpenFacilities" type="button" class="hidden w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Fasiliti rujukan penduduk</button>
         <button id="btnOpenAudit" type="button" class="hidden w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Jejak audit operasi</button>
         <button id="btnChangePassword" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Tukar kata laluan</button>
         <button id="btnInstallApp" type="button" class="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-100">Pasang di skrin utama</button>
@@ -195,6 +196,41 @@
           </div>
           <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3" id="kpiCards"></div>
         </div>
+
+        <!-- Tactical brief: three recommendations worked out from the operation figures by fixed rules. -->
+        <div id="briefCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm font-extrabold text-slate-900 uppercase">Ringkasan Taktikal &amp; Syor Tindakan</h3>
+              <p class="text-[11px] text-slate-500">Dikira automatik daripada data operasi semasa dengan peraturan tetap</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+              <input id="briefInWa" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+              Sertakan dalam laporan WhatsApp
+            </label>
+          </div>
+          <ol id="briefList" class="p-3 space-y-2"></ol>
+        </div>
+
+        <!-- Live map: Leaflet is downloaded only when this card is opened. -->
+        <details id="mapCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <summary class="cursor-pointer p-4 flex items-center justify-between gap-3 bg-slate-50">
+            <span class="min-w-0">
+              <span class="block text-sm font-extrabold text-slate-900 uppercase">Peta Operasi Langsung (GIS)</span>
+              <span id="mapSummary" class="block text-[11px] text-slate-500">Premis berkoordinat GPS</span>
+            </span>
+            <span class="shrink-0 whitespace-nowrap text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-1 rounded-lg">Papar / Tutup</span>
+          </summary>
+          <div class="border-t border-slate-200">
+            <div id="mapEmpty" class="hidden m-3 p-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-600 leading-relaxed"></div>
+            <div id="mapWrap" class="relative isolate">
+              <div id="opMap" class="h-80 sm:h-96 w-full bg-slate-100" role="region" aria-label="Peta premis operasi"></div>
+              <button id="btnMapFit" type="button" class="absolute top-2.5 right-2.5 z-[1000] text-[11px] font-bold bg-white text-slate-800 border border-slate-300 shadow px-2.5 py-1.5 rounded-lg">Pusatkan</button>
+            </div>
+            <div id="mapLegend" class="px-3 pt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-700"></div>
+            <p class="px-3 pt-2 pb-3 text-[10px] text-slate-500 leading-relaxed">Popup hanya memaparkan kod premis, status lawatan dan tahap keutamaan — tiada nama atau nombor telefon penghuni.</p>
+          </div>
+        </details>
 
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800">Pemeriksaan Persekitaran & Pendidikan Kesihatan (Bahagian C)</h3>
@@ -404,7 +440,7 @@
               <button id="btnStepBack" type="button" class="hidden shrink-0 bg-white border border-slate-300 text-slate-800 font-bold px-3 py-3 rounded-xl text-sm whitespace-nowrap"><span aria-hidden="true">‹ </span>Kembali</button>
               <button id="btnStepNext" type="button" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-3 py-3 rounded-xl text-sm whitespace-nowrap">Seterusnya<span aria-hidden="true"> ›</span></button>
               <button id="btnSaveVisit" type="submit" class="hidden flex-auto min-w-0 bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-2 py-3 rounded-xl text-sm whitespace-nowrap"><span class="sm:hidden">Simpan</span><span class="hidden sm:inline">Simpan Rekod Lawatan</span></button>
-              <button id="btnSaveVisitQr" type="button" class="hidden flex-auto min-w-0 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-2 py-3 rounded-xl text-sm whitespace-nowrap"><span class="sm:hidden">Simpan + QR</span><span class="hidden sm:inline">Simpan & Jana QR Susulan</span></button>
+              <button id="btnSaveVisitQr" type="button" class="hidden flex-auto min-w-0 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-2 py-3 rounded-xl text-sm whitespace-nowrap"><span class="sm:hidden">Simpan + QR</span><span class="qr-long hidden sm:inline">Simpan & Jana QR Susulan</span></button>
             </div>
             <div class="flex justify-end">
               <button id="btnResetForm" type="button" class="bg-white border border-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Kosongkan borang</button>

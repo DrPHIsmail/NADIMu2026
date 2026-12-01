@@ -11,6 +11,7 @@ import * as pasukan from './views/pasukan.js';
 import * as petugas from './views/petugas.js';
 import * as operation from './views/operation.js';
 import * as admin from './views/admin.js';
+import * as fasiliti from './views/fasiliti.js';
 
 // GitHub Pages cannot send X-Frame-Options / frame-ancestors headers, so the staff
 // app refuses to run inside a frame (clickjacking protection). The one exception
@@ -264,6 +265,7 @@ function renderHeader() {
   $$('.supervisor-only').forEach((el) => el.classList.toggle('hidden', !isSupervisor()));
   $('#btnOpenAdmin').classList.toggle('hidden', !isAdmin());
   $('#btnOpenAudit').classList.toggle('hidden', !isSupervisor());
+  $('#btnOpenFacilities').classList.toggle('hidden', !isSupervisor());
   $('#demoBanner').classList.toggle('hidden', !S.demo);
   $('#btnToggleDemo').textContent = S.demo ? 'Kembali ke operasi sebenar' : 'Mod Demo (latihan)';
 
@@ -380,7 +382,7 @@ async function startApp(session) {
   $('#appView').classList.remove('hidden');
   try { S.tab = localStorage.getItem('nadimu:tab') || 'dashboard'; } catch (_) { S.tab = 'dashboard'; }
   try { S.demo = localStorage.getItem('nadimu:demo') === '1'; } catch (_) { S.demo = false; }
-  for (const v of [...views, operation, admin]) {
+  for (const v of [...views, operation, admin, fasiliti]) {
     if (v.init && !initialisedViews.has(v)) {
       v.init();
       initialisedViews.add(v);

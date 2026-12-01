@@ -156,3 +156,15 @@ summary::-webkit-details-marker { display: none; }
   #printSheet:empty { display: none !important; }
   .print-page { page-break-after: always; break-after: page; }
 }
+
+/* Live operation map (dashboard). Fixed status colours, the same in every theme. */
+.map-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 9999px; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.3); flex-shrink: 0; }
+.map-dot-red { background: #dc2626; }
+.map-dot-orange { background: #ea580c; }
+.map-dot-amber { background: #f59e0b; }
+.map-dot-green { background: #059669; }
+.map-dot-grey { background: #78716c; }
+#opMap.leaflet-container { font-family: var(--font-sans); }
+.map-pop { font-size: 12px; line-height: 1.45; color: #0f172a; min-width: 9.5rem; }
+.map-pop-code { font-family: var(--font-mono); font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+.leaflet-container a.map-pop-btn { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 8px; background: #0f766e; color: #ffffff; font-weight: 700; text-decoration: none; }

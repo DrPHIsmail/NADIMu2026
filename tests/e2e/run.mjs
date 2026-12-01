@@ -51,8 +51,13 @@ async function step(name, fn) {
   console.log(`  ✔ ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
 }
 
+// Map tiles are never fetched from OpenStreetMap by the tests: a blank tile is served instead.
+const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+const stubTiles = (c) => c.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
 const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const fieldCtx = await browser.newContext({ ...devices['Pixel 7'] });
+await stubTiles(adminCtx);
+await stubTiles(fieldCtx);
 const admin = await adminCtx.newPage();
 const field = await fieldCtx.newPage();
 track(admin, 'penyelia');
@@ -143,6 +148,25 @@ try {
     await tab(admin, 'dashboard');
   });
 
+  await step('admin lists a Kinta referral clinic for residents', async () => {
+    await admin.click('#btnUserMenu');
+    await admin.click('#btnOpenFacilities');
+    await admin.waitForSelector('#facForm');
+    if (!/Tiada fasiliti untuk PKD Kinta/.test(await admin.textContent('#facRows'))) throw new Error('facility list is not that of the operation district');
+    await admin.fill('#facName', 'Klinik Kesihatan Ujian E2E');
+    await admin.fill('#facPhone', '05-111 2222');
+    await admin.fill('#facHours', 'Isnin-Jumaat 8.00 pagi - 5.00 petang');
+    await admin.fill('#facCoords', 'bukan koordinat');
+    await admin.click('#facForm button[type="submit"]');
+    await admin.waitForSelector('#facError:not(.hidden) >> text=Koordinat tidak sah');
+    await admin.fill('#facCoords', '4.6001, 101.0902');
+    await admin.click('#facForm button[type="submit"]');
+    await admin.waitForSelector('#facRows >> text=Klinik Kesihatan Ujian E2E');
+    if (!/Tel: 05-111 2222/.test(await admin.textContent('#facRows'))) throw new Error('phone not listed');
+    await admin.click('[role="dialog"] [data-close]');
+    await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
+  });
+
   await step('field officer records a symptomatic household on a phone', async () => {
     await login(field, 'petugas1@local.test');
     await tab(field, 'borang');
@@ -151,6 +175,9 @@ try {
     await field.waitForSelector('#formError:not(.hidden) >> text=alamat');
     if (!(await field.isVisible('#stepA'))) throw new Error('left Bahagian A without an address');
     await field.fill('#inpAddress', 'No 5 Jalan Ujian');
+    await field.click('#btnGpsManual');
+    await field.fill('#inpLat', '4.601');
+    await field.fill('#inpLng', '101.091');
     // Enter closes the keyboard: it neither moves on nor saves
     await field.press('#inpAddress', 'Enter');
     await field.waitForTimeout(300);
@@ -189,6 +216,23 @@ try {
     }
   });
 
+  await step('live GIS map plots the GPS premise; its popup holds no personal data', async () => {
+    if (!(await admin.evaluate(() => document.querySelector('#mapCard').open))) throw new Error('map card closed on a desktop');
+    await admin.waitForSelector('#opMap path.leaflet-interactive');
+    const legend = (await admin.textContent('#mapLegend')).replace(/\s+/g, ' ');
+    if (!/P1 \/ bergejala 1/.test(legend)) throw new Error(`legend: ${legend}`);
+    if (!/1 daripada 1 premis berkoordinat/.test(await admin.textContent('#mapSummary'))) throw new Error('map summary count');
+    await admin.locator('#opMap path.leaflet-interactive').first().click();
+    await admin.waitForSelector('.leaflet-popup-content .map-pop');
+    const pop = await admin.textContent('.leaflet-popup-content');
+    if (!/PRM-E2E-001/.test(pop) || !/P2 · Perlu semakan gejala/.test(pop) || !/1 - Dilawati/.test(pop)) throw new Error(`popup: ${pop}`);
+    if (/Ahmad|0123456789|Jalan Ujian/.test(pop)) throw new Error(`popup shows personal data: ${pop}`);
+    const href = await admin.getAttribute('.leaflet-popup-content a.map-pop-btn', 'href');
+    if (!/^https:\/\/www\.google\.com\/maps\?q=4\.601%2C101\.091$/.test(href)) throw new Error(`maps link: ${href}`);
+    const brief = await admin.$$eval('#briefList li', (xs) => xs.map((x) => x.textContent.trim()));
+    if (brief.length !== 3 || !/P2/.test(brief[0])) throw new Error(`tactical brief: ${brief.join(' | ')}`);
+  });
+
   let portal;
   await step('locked house -> QR issued by the server -> resident portal reports a warning sign', async () => {
     await field.fill('#inpAddress', 'No 7 Jalan Ujian');
@@ -212,11 +256,46 @@ try {
     await portal.fill('#fHousehold', '3');
     await portal.fill('#fScreened', '3');
     await portal.check('#warningBoxes input[value="Pendarahan gusi/hidung"]');
+    // the pop-up comes at once, with 999 and the PKD line
+    await portal.waitForSelector('#alertDialog:not(.hidden)');
+    if (!(await portal.$('#alertDialogActions a[href="tel:999"]')) || !(await portal.$('#alertDialogActions a[href="tel:050000000"]'))) {
+      throw new Error('pop-up has no 999 / PKD buttons');
+    }
+    await portal.click('#alertDialogOk');
+    await portal.waitForSelector('#alertDialog', { state: 'hidden' });
     await portal.waitForSelector('#urgentBanner:not(.hidden)');
     await portal.click('#btnSubmit');
     await portal.waitForSelector('#successCard:not(.hidden)');
     if (!/Tanda amaran/.test(await portal.textContent('#successLabel'))) throw new Error('resident not told to seek care');
+    if (await portal.getAttribute('#resultHero', 'data-severity') !== 'WARNING') throw new Error('not the urgent result screen');
+    if (!(await portal.$('#resultActions a[href="tel:999"]'))) throw new Error('no 999 button on the result');
+    if (!/telah direkodkan dalam sistem PKD Kinta/.test(await portal.textContent('#alertConfirmText'))) throw new Error('no confirmation that the alert reached the PKD');
+    const fac = await portal.textContent('#facilityList');
+    if (!fac.includes('Klinik Kesihatan Ujian E2E') || !(await portal.$('#facilityList a[href="tel:051112222"]'))) throw new Error(`facility list: ${fac}`);
     await field.click('[role="dialog"] [data-close]');
+  });
+
+  await step('portal in English: a home visit request and the 10-minute Aedes checklist', async () => {
+    await portal.click('#btnAnother');
+    await portal.click('#langToggle [data-lang="en"]');
+    if ((await portal.textContent('h1')).trim() !== 'Dengue Health Screening Response (ACD)' || await portal.getAttribute('html', 'lang') !== 'en') {
+      throw new Error('portal not switched to English');
+    }
+    await portal.fill('#fScreened', '1');
+    await portal.check('input[name="fRequest"][value="VISIT"]');
+    await portal.selectOption('#fSlot', 'Petang (2.30 petang - 5.00 petang)');
+    await portal.click('#btnSubmit');
+    await portal.waitForSelector('#successCard:not(.hidden)');
+    if (await portal.getAttribute('#resultHero', 'data-severity') !== 'NONE') throw new Error('not the no-symptom result');
+    if ((await portal.textContent('#checkProgress')).trim() !== '0/5 done') throw new Error('checklist progress');
+    for (let i = 0; i < 5; i++) await portal.check(`#checkList input[data-i="${i}"]`);
+    if ((await portal.textContent('#checkProgress')).trim() !== '5/5 done' || !(await portal.isVisible('#checkDone'))) throw new Error('checklist not completed');
+    if (!/home visit request for Afternoon \(2\.30 pm - 5\.00 pm\) was received/.test(await portal.textContent('#followupAck'))) {
+      throw new Error(`request acknowledgement: ${await portal.textContent('#followupAck')}`);
+    }
+    await portal.click('#langToggle [data-lang="ms"]');
+    if (!/^Tiada gejala dilaporkan/.test(await portal.textContent('#successLabel'))) throw new Error('result not switched back to Bahasa Melayu');
+    await portal.close();
   });
 
   await step('supervisor receives the P1 alert and sees a Segera task first', async () => {
@@ -225,7 +304,11 @@ try {
     const first = admin.locator('#taskList > div').first();
     const text = await first.textContent();
     if (!/Segera/.test(text) || !/No 7 Jalan Ujian/.test(text)) throw new Error(`first task: ${text.slice(0, 200)}`);
-    if (!/0123456789|Dilaporkan: Pendarahan/.test(await admin.textContent('#taskList'))) throw new Error('response details missing');
+    if (!/Mohon lawatan · Petang/.test(text)) throw new Error('resident visit request not shown on the task');
+    // The latest answer is the visit request sent in English; the P1 reason keeps the warning sign and adds the request.
+    if (!/Tanda amaran dilaporkan \(Pendarahan gusi\/hidung\).*Penduduk juga memohon lawatan susulan ke rumah pada waktu Petang/.test(text)) {
+      throw new Error(`response details missing: ${text.slice(0, 400)}`);
+    }
   });
 
   await step('closing a task requires a note; override is recorded', async () => {
@@ -297,7 +380,8 @@ try {
     await field.click('#btnCopyWhatsappTop');
     await field.waitForFunction(() => document.querySelector('#toastText')?.textContent.includes('Laporan disalin'));
     const clip = await field.evaluate(() => navigator.clipboard.readText());
-    if (!clip.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !clip.includes('1. Premis dalam lokaliti: 3') || !clip.includes('*Pencapaian ACD: 33%*')) {
+    if (!clip.startsWith('*LAPORAN RINGKASAN ACD DENGGI') || !clip.includes('1. Premis dalam lokaliti: 3') || !clip.includes('*Pencapaian ACD: 33%*')
+      || !/\*SYOR TINDAKAN \(automatik\):\*\n1\. .+\n2\. .+\n3\. .+$/.test(clip)) {
       throw new Error(`clipboard: ${clip.slice(0, 300)}`);
     }
     if (!clip.includes('Masa operasi: 5.30 PM - 7.30 PM') || !/^Laporan dijana: \d{2}\/\d{2}\/\d{4}, \d{1,2}\.\d{2} (AM|PM)$/m.test(clip)) {
@@ -341,6 +425,26 @@ try {
     if (!addresses.includes('No 5 Jalan Ujian') || addresses.length < 4) throw new Error(`visit rows: ${addresses}`);
   });
 
+  await step('a screened household (Kod 1) gets a self-monitoring QR card', async () => {
+    await tab(field, 'borang');
+    await field.fill('#inpAddress', 'No 11 Jalan Ujian');
+    await field.click('.status-btn[data-status="1"]');
+    await field.click('#btnStepNext');
+    await field.fill('#inpOccupants', '2');
+    await field.click('#btnStepNext');
+    await field.waitForSelector('#btnSaveVisitQr:not(.hidden)');
+    await field.click('#btnSaveVisitQr');
+    await field.waitForSelector('#qrBox svg');
+    if (!/Kad pemantauan kendiri/.test(await field.textContent('[role="dialog"]'))) throw new Error('not a monitoring card');
+    if (!(await field.$('#qrShare'))) throw new Error('no WhatsApp share button');
+    const [p] = await Promise.all([fieldCtx.waitForEvent('page'), field.click('#qrOpen')]);
+    track(p, 'penduduk-pantau');
+    await p.waitForSelector('#residentForm:not(.hidden)');
+    if (!/Pemantauan gejala kendiri penghuni \(14 hari\)/.test(await p.textContent('#pSubtitle'))) throw new Error(`portal subtitle: ${await p.textContent('#pSubtitle')}`);
+    await p.close();
+    await field.click('[role="dialog"] [data-close]');
+  });
+
   await step('access by district: an officer limited to Muallim does not see the Kinta operation', async () => {
     await admin.click('#btnUserMenu');
     if ((await admin.textContent('#userMenuAccess')).trim() !== 'Akses: semua daerah (Perak)') throw new Error('admin access line');
@@ -355,6 +459,7 @@ try {
     await admin.waitForSelector('[role="dialog"]', { state: 'detached' });
 
     const otherCtx = await browser.newContext({ ...devices['Pixel 7'] });
+    await stubTiles(otherCtx);
     const other = await otherCtx.newPage();
     track(other, 'petugas2');
     await login(other, 'petugas2@local.test');
@@ -412,6 +517,7 @@ try {
       throw new Error('no Paparan telefon link in the desktop header');
     }
     const trainCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await stubTiles(trainCtx);
     const t = await trainCtx.newPage();
     track(t, 'latihan');
     await t.goto(`${BASE}/latihan.html`);

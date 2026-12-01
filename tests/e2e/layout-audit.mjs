@@ -101,7 +101,7 @@ function detect(rootSel) {
     if (sw > vw + 1) out.push({ type: 'page-horizontal-scroll', detail: `${sw}px > ${vw}px` });
   }
 
-  const all = [...root.querySelectorAll('*')].filter((el) => visible(el) && !insideFixed(el));
+  const all = [...root.querySelectorAll('*')].filter((el) => visible(el) && !insideFixed(el) && !el.closest('.leaflet-container'));
   for (const el of all) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -170,6 +170,9 @@ function detect(rootSel) {
 
 // --------------------------------------------------------------------------
 const server = await start({ reset: true, port: PORT });
+// Map tiles are never fetched from OpenStreetMap by the audit: a blank tile is served instead.
+const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+const stubTiles = (c) => c.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
 const browser = await chromium.launch();
 const report = [];
 const errors = [];
@@ -219,6 +222,18 @@ await login(setup);
 await setup.click('#btnNoOpSeedDemo');
 await setup.waitForFunction(() => document.querySelector('#opSelect')?.value && document.querySelector('#kpiRatio')?.textContent.includes('premis'));
 await setup.waitForTimeout(800);
+await setup.locator('.tab-btn[data-tab="borang"]:visible').first().click();
+await setup.fill('#inpAddress', 'Audit Peta 1');
+if (await setup.isVisible('#btnGpsManual')) await setup.click('#btnGpsManual'); // phones only; on desktop the fields are always shown
+await setup.fill('#inpLat', '3.6901');
+await setup.fill('#inpLng', '101.5199');
+await setup.click('.status-btn[data-status="1"]');
+await setup.click('#btnStepNext');
+await setup.fill('#inpOccupants', '3');
+await setup.click('#btnStepNext');
+await setup.click('#btnSaveVisit');
+await setup.waitForSelector('#visitTableBody >> text=Audit Peta 1');
+await setup.evaluate(() => { try { localStorage.removeItem('nadimu:tab'); } catch (_) {} });
 const storageState = await setupCtx.storageState();
 await setupCtx.close();
 
@@ -251,6 +266,7 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
   // Login screen
   const anonCtx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
   await useTheme(anonCtx, theme);
+  await stubTiles(anonCtx);
   const anon = await anonCtx.newPage();
   await anon.goto(`${BASE}/`);
   await check(anon, vp, 'login', null, 'login');
@@ -258,6 +274,7 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
 
   const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: phone, hasTouch: phone, storageState, serviceWorkers: 'block' });
   await useTheme(ctx, theme);
+  await stubTiles(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${theme} ${vp.w}: PAGEERROR ${e.message}`));
   page.on('dialog', (d) => d.accept());
@@ -267,7 +284,11 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
 
   // Dashboard (with both collapsible tables open)
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  await page.waitForSelector('#opMap path.leaflet-interactive', { timeout: 10000 })
+    .catch(() => errors.push(`${theme} ${vp.w}x${vp.h} dashboard: no marker on the live map`));
   await check(page, vp, 'dashboard', null, 'dashboard');
+  await check(page, vp, 'dashboard-brief', '#briefCard', null);
+  await check(page, vp, 'dashboard-map', '#mapCard', null);
   if (phone) await check(page, vp, 'bottom-nav', 'nav[aria-label="Navigasi mudah alih"]', null);
 
   // Header menus
@@ -334,6 +355,38 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
     const [portal] = await Promise.all([ctx.waitForEvent('page'), page.click('#qrOpen')]);
     await portal.waitForSelector('#residentForm:not(.hidden)');
     await check(portal, vp, 'portal', null, 'portal');
+    let severity = 'WARNING';
+    await portal.route('**/rest/v1/rpc/portal_submit', (r) => r.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, replay: false, response_id: '00000000-0000-4000-8000-000000000001', received_at: new Date().toISOString(),
+        severity, followup_request: severity === 'NONE' ? 'VISIT' : 'NONE', requested_slot: severity === 'NONE' ? 'Petang (2.30 petang - 5.00 petang)' : null,
+        valid_until: new Date(Date.now() + 14 * 864e5).toISOString(), status_label: '-' })
+    }));
+    await portal.check('#fConfirm');
+    await portal.fill('#fHousehold', '4');
+    await portal.fill('#fScreened', '2');
+    await portal.check('#warningBoxes input >> nth=0');
+    await portal.waitForSelector('#alertDialog:not(.hidden)');
+    await check(portal, vp, 'portal-alert-popup', '[role="alertdialog"]', 'portal-popup');
+    await portal.click('#alertDialogOk');
+    await check(portal, vp, 'portal-form-warning', null, null);
+    for (const sev of ['WARNING', 'SYMPTOM', 'NONE']) {
+      severity = sev;
+      if (sev !== 'WARNING') {
+        await portal.click('#btnAnother');
+        await portal.fill('#fScreened', '2');
+        if (sev === 'SYMPTOM') await portal.check('#symptomBoxes input >> nth=0');
+        if (sev === 'NONE') {
+          await portal.click('#langToggle [data-lang="en"]');
+          await portal.check('input[name="fRequest"][value="VISIT"]');
+          await check(portal, vp, 'portal-form-en', null, 'portal-form-en');
+        }
+      }
+      await portal.click('#btnSubmit');
+      await portal.waitForSelector(`#resultHero[data-severity="${sev}"]`);
+      if (sev === 'NONE') await portal.check('#checkList input >> nth=0');
+      await check(portal, vp, `portal-result-${sev.toLowerCase()}`, null, `portal-result-${sev.toLowerCase()}`);
+    }
     await portal.close();
   } catch (e) { errors.push(`${theme} ${vp.w} portal: ${e.message.split('\n')[0]}`); }
   await closeModal(page);
@@ -358,7 +411,7 @@ for (const vp of THEMES.flatMap((t) => VIEWPORTS.map((v) => ({ ...v, theme: t })
   await tab(page, 'dashboard');
   await modal(page, vp, 'modal-operation', () => page.click('#btnEditOp'), 'modal-operation');
   await modal(page, vp, 'modal-pemakluman', () => page.click('#btnPemakluman'), 'modal-pemakluman');
-  for (const [state, id] of [['modal-admin', '#btnOpenAdmin'], ['modal-audit', '#btnOpenAudit'], ['modal-password', '#btnChangePassword']]) {
+  for (const [state, id] of [['modal-admin', '#btnOpenAdmin'], ['modal-facilities', '#btnOpenFacilities'], ['modal-audit', '#btnOpenAudit'], ['modal-password', '#btnChangePassword']]) {
     await modal(page, vp, state, async () => { await openUserMenu(page); await page.click(id); }, state);
   }
   await ctx.close();

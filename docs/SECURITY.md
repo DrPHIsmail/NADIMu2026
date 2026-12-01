@@ -57,10 +57,26 @@ Pengasingan ini membolehkan dashboard dan senarai premis dikongsi luas tanpa men
 ## Portal penduduk (tanpa log masuk)
 
 - **Akses hanya dengan token dalam QR.** Token ialah 18 bait rawak (144-bit), base64url, 24 aksara, dijana oleh `extensions.gen_random_bytes`. Meneka token tidak praktikal.
-- **Tempoh sah token:** `token_ttl_hours` operasi (lalai 72 jam) dari masa notis diserahkan/dipautkan. Kad stok di rak sah 30 hari. Notis boleh dibatalkan serta-merta.
+- **Tempoh sah token:**
+  - Notis rumah berkunci: `token_ttl_hours` operasi (lalai 72 jam) dari masa notis diserahkan/dipautkan.
+  - Kad pemantauan Kod 1: `monitor_days` operasi (lalai 14 hari).
+  - Respons yang sah memanjangkan pautan hingga hujung tempoh pemantauan.
+  - Kad stok di rak sah 30 hari.
+  - Notis boleh dibatalkan serta-merta.
 - **Portal tidak memaparkan alamat.** Ia hanya memaparkan kod notis, kod premis, lokaliti, telefon rasmi dan fasiliti rujukan. Jika QR terjatuh ke tangan orang lain, alamat tidak bocor.
-- **Had kadar:** 6 penghantaran sejam dan 30 keseluruhan bagi setiap notis. Penghantaran membawa `request_id` supaya hantar semula tidak menduakan rekod.
+  - Fasiliti disusun mengikut jarak dari premis, tetapi **jarak tidak dipulangkan**. Tiga jarak ke tiga fasiliti yang diketahui sudah cukup untuk mengira semula lokasi rumah.
+- **Had kadar:** 6 penghantaran sejam, dan 30 keseluruhan bagi setiap notis (60 bagi kad pemantauan). Penghantaran membawa `request_id` supaya hantar semula tidak menduakan rekod.
+- **Pautan dikongsi melalui WhatsApp** (butang *Kongsi Pautan WhatsApp* pada notis) mengandungi token. Sesiapa yang memegang pautan boleh menghantar respons bagi premis itu, tetapi tidak boleh melihat data. Hantar hanya kepada penghuni premis berkenaan.
 - **Input penduduk disaring di pelayan.** Gejala yang tidak dikenali dibuang, nombor dihadkan 0–60, telefon dibersihkan, teks dipotong.
+
+## Peta operasi (dashboard)
+
+- **Popup penanda** hanya memaparkan kod premis, status lawatan dan tahap keutamaan P1–P5, dengan pautan Google Maps ke koordinat premis. Ia tidak memaparkan nama, nombor telefon atau alamat.
+- **Jubin peta dari OpenStreetMap:**
+  - Pelayar staf memuat jubin dari `tile.openstreetmap.org` (dibenarkan dalam `img-src` CSP `index.html`).
+  - OSM melihat kawasan yang sedang dipaparkan dan alamat IP peranti, tetapi tidak menerima titik premis: penanda dilukis dalam pelayar.
+  - Jubin menghantar Referer **asal laman sahaja** (`strict-origin-when-cross-origin`), seperti dikehendaki dasar penggunaan jubin OSM. Halaman lain kekal `no-referrer`.
+  - Pustaka peta dimuat hanya apabila kad peta dibuka.
 
 ## Penemuan *Security Advisor* Supabase yang diterima (by design)
 

@@ -58,7 +58,17 @@ Setiap fail ujian berjalan dalam transaksi yang di-rollback.
 ## Mengubah app web
 
 - Tiada bundler. Modul ES dimuat terus oleh pelayar.
-- Perpustakaan pihak ketiga disimpan dalam `web/vendor/` (supabase-js 2.118.0, Chart.js 4.4.1, qrcode-generator 1.4.4, ExcelJS 4.4.0 dengan `exceljs.LICENSE.txt`), jadi tiada CDN diperlukan. ExcelJS (±1 MB) dimuat hanya semasa eksport Excel (`web/js/views/excel.js`); E2E membaca fail Excel yang dimuat turun dengan pakej npm `exceljs` yang sama.
+- **Perpustakaan pihak ketiga** disimpan dalam `web/vendor/`, jadi tiada CDN diperlukan:
+  - supabase-js 2.118.0, Chart.js 4.4.1, qrcode-generator 1.4.4;
+  - ExcelJS 4.4.0, dengan `exceljs.LICENSE.txt`;
+  - Leaflet 1.9.4 dalam `web/vendor/leaflet/`, dengan `LICENSE.txt`.
+- **Muat apabila perlu sahaja:**
+  - ExcelJS (±1 MB) dimuat hanya semasa eksport Excel (`web/js/views/excel.js`). E2E membaca fail Excel yang dimuat turun dengan pakej npm `exceljs` yang sama.
+  - Leaflet dimuat hanya apabila kad peta di dashboard dibuka.
+  - E2E dan audit susun atur tidak memuat jubin dari OpenStreetMap: `tile.openstreetmap.org` dijawab dengan jubin kosong. Jangan buang ini, kerana dasar OSM melarang muat turun pukal/automatik.
+- **Portal penduduk dwibahasa:**
+  - Teks portal ada dalam `web/js/portal-i18n.js` (BM dan EN). Kod gejala dan masa pilihan yang dihantar ke pelayan kekal dalam BM.
+  - Bahasa dipilih dengan butang BM/EN atau `?lang=en`, dan diingat di peranti (`nadimu:portal-lang`).
 - `web/index.html` dan `web/portal.html` mempunyai meta **Content-Security-Policy** yang ketat. Skrip inline tidak dibenarkan, dan `connect-src` hanya membenarkan URL Supabase projek.
 - Naikkan `VERSION` dalam `web/sw.js` untuk setiap keluaran.
 - **Paparan latihan** (`web/latihan.html`, `web/js/latihan.js`, gaya `.lat-*` dalam `src/tailwind.css`): app dalam `<iframe>` 390 × 844 di dalam bingkai telefon. App staf menolak dijalankan dalam frame (perlindungan *clickjacking*); satu-satunya pengecualian ialah `latihan.html` pada laman yang sama sebagai tetingkap teratas.

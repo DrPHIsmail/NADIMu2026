@@ -43,18 +43,19 @@ const FIELDS = [
   ['recipient_type', 'Kategori penerima pemakluman', 'text', 120, 'Pengerusi JPKK / Ketua Kampung'],
   ['recipient_name', 'Nama penerima / wakil komuniti', 'text', 160],
   ['access_notes', 'Makluman tambahan', 'text', 400, 'Dipaparkan dalam pemakluman komuniti (pilihan)'],
-  ['referral_facilities', 'Fasiliti rujukan kecemasan (dipapar kepada penduduk)', 'text', 300],
+  ['referral_facilities', 'Fasiliti rujukan (teks, jika senarai fasiliti daerah kosong)', 'text', 300, 'Senarai utama: menu akaun → Fasiliti rujukan penduduk'],
   ['team_count', 'Bilangan pasukan', 'number'],
   ['required_staff', 'Sasaran petugas', 'number'],
   ['unresponded_hours', 'Ambang belum respons (jam)', 'number'],
-  ['token_ttl_hours', 'Tempoh sah notis QR (jam)', 'number']
+  ['token_ttl_hours', 'Tempoh sah notis QR (jam)', 'number'],
+  ['monitor_days', 'Tempoh pemantauan kendiri (hari)', 'number']
 ];
 
 function openOpModal(op) {
   if (!isSupervisor()) return;
   const isNew = !op;
   // A new operation starts in the district last chosen on this device, else that of the operation on screen.
-  const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, is_demo: S.demo,
+  const v = op || { team_count: 6, required_staff: 16, unresponded_hours: 24, token_ttl_hours: 72, monitor_days: 14, is_demo: S.demo,
     district: [lastDistrict(), districtOf(currentOp())].find((d) => allowedDistricts().includes(d)) || allowedDistricts()[0] };
   const dlg = ctx.openModal(`${modalHeader('Pengurusan operasi', isNew ? 'Mulakan Operasi ACD Baharu' : `Kemas kini ${esc(op.code)}`)}
     <form id="opForm" class="p-5 space-y-3 text-xs">

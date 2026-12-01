@@ -2,7 +2,7 @@
 
 | Komponen | Keadaan (20/11/2026) |
 |---|---|
-| Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 9 migrasi dipasang; skema sepadan dengan repo (disemak semula 25/11/2026); ujian asap, Realtime dan app sebenar lulus. |
+| Pangkalan data | Projek Supabase **`ixgsinijcbzwnahocupt`** (NADIMu2026-SG), rantau **Singapura (ap-southeast-1)**. 10 migrasi dipasang; skema sepadan dengan repo (disemak semula 01/12/2026); ujian asap, Realtime dan app sebenar lulus. |
 | App web | **Dalam talian**: <https://drphismail.github.io/NADIMu2026/>. Dihoskan di GitHub Pages daripada folder `web/`, dihantar automatik selepas CI lulus. Diuji hujung-ke-hujung pada laman sebenar. |
 | Projek lama Tokyo `qldevnjpedrjicqihzcu` | Tidak digunakan lagi dan kosong; padam (langkah 7). |
 
@@ -33,6 +33,17 @@ Nama menu di Dashboard Supabase berubah dari semasa ke semasa; cari tetapan yang
    - kemudian daftarkan e-melnya dalam **Urus akaun petugas** dengan peranan petugas / penyelia / pentadbir, dan **daerah akses**. Akaun hanya melihat data daerahnya. *Semua daerah* hanya untuk pentadbir negeri; lihat SECURITY, "Akses mengikut daerah".
 
    Staf menukar kata laluan sendiri melalui menu → **Tukar kata laluan**.
+5. **Fasiliti rujukan penduduk** (menu → *Fasiliti rujukan penduduk*, untuk pentadbir dan penyelia). Penduduk yang melaporkan gejala atau tanda amaran melalui QR melihat senarai ini, dengan butang telefon dan arah Google Maps. Untuk setiap klinik kesihatan dan hospital (Jabatan Kecemasan) yang menjadi rujukan daerah:
+   - sahkan nama;
+   - isi nombor telefon dan waktu operasi;
+   - isi koordinat: dalam Google Maps, klik kanan pada bangunan dan salin "lat, lng".
+
+   PKD Muallim bermula dengan tiga fasiliti daripada teks rujukan lama: KK Tanjong Malim, KK Slim River dan Hospital Slim River.
+   - Tiada nombor telefon atau waktu operasi diisi untuk ketiga-tiganya.
+   - Koordinat KK Tanjong Malim dan Hospital Slim River diambil daripada OpenStreetMap dan ditanda *perlu disahkan*.
+   - KK Slim River tiada dalam OpenStreetMap, jadi tiada koordinat.
+
+   Senarai klinik disusun mengikut jarak dari premis **hanya apabila semua klinik aktif mempunyai koordinat**; jika tidak, ia mengikut nombor susunan. Peraturan yang sama untuk hospital.
 
 ## 3. Hosting: GitHub Pages
 
@@ -94,7 +105,9 @@ Keselamatan pertukaran:
 - [ ] Gunakan **Mod Demo** (butang kuning) dan **Jana Data Demo** (muncul bila tiada operasi demo) untuk latihan. Operasi demo diasingkan (`is_demo`) dan tidak bercampur dengan data sebenar.
 - [ ] Ujian berkumpulan, dengan sekurang-kurangnya 3 telefon dan 1 PC penyelia, pada lokasi sebenar (liputan rangkaian kawasan ACD):
   - [ ] rekod lawatan;
-  - [ ] Kod 2 → notis QR → imbas dengan telefon lain → isi portal;
+  - [ ] Kod 2 → notis QR → imbas dengan telefon lain → isi portal (cuba BM dan EN; tanda amaran → pop-up; selepas hantar → skrin keputusan);
+  - [ ] Kod 1 → **Simpan & Jana Kad Pemantauan** → imbas → laporkan gejala baharu / mohon lawatan;
+  - [ ] dashboard: peta operasi (rekod lawatan dengan GPS) dan ringkasan taktikal;
   - [ ] semak alert P1 dan susulan;
   - [ ] mod kapal terbang → rekod → hidupkan semula → rekod dihantar;
   - [ ] pengesahan Bahagian D.
@@ -105,7 +118,9 @@ Perkara berikut **bukan keputusan teknikal**. Ia perlu disahkan oleh pemilik pro
 
 - [ ] Takrif indikator: Kod 6, Enggan, penduduk, bergejala QR. Lihat [INDICATORS_CALC_V1.md](INDICATORS_CALC_V1.md#keputusan-yang-perlu-disahkan-oleh-pemilik-program).
 - [ ] **Saluran eskalasi P1 di luar app.** App hanya memaparkan alert dan menggetarkan telefon yang sedang membuka app. Tiada SMS/WhatsApp/e-mel automatik.
-- [ ] **Semakan klinikal teks untuk penduduk:** nasihat demam di portal, dan mesej selepas hantar ("Tanda amaran direkodkan. Sila dapatkan rawatan segera…").
+- [ ] **Semakan klinikal teks untuk penduduk (BM dan EN):** pop-up tanda amaran, tiga skrin keputusan selepas hantar (rawatan segera / klinik kesihatan hari ini / tiada gejala), nasihat ubat (paracetamol, elak aspirin/ibuprofen) dan senarai semak "Cari & Musnah Aedes 10 minit". Teks ada dalam `web/js/portal-i18n.js` dan `app.resident_status_label`.
+- [ ] **Sasaran liputan 80%** yang digunakan oleh lencana dashboard dan ringkasan taktikal (`COVERAGE_TARGET` dalam `web/js/views/dashboard.js`): sahkan dengan garis panduan KKM semasa.
+- [ ] **Tempoh pemantauan kendiri** (lalai 14 hari, boleh diubah setiap operasi) dan had 60 respons bagi setiap kad pemantauan.
 - [ ] **Data perintis Ketoyong** (dari Google Sheet) **tidak** dipindahkan kerana mengandungi data peribadi. Jika perlu, ia memerlukan keputusan dan prosedur import berasingan.
 - [ ] **Hentikan sistem lama.** Hadkan perkongsian Google Sheet asal (kini "sesiapa yang ada pautan" boleh menyunting) dan nyahaktifkan *deployment* Apps Script yang terbuka.
 
@@ -141,7 +156,7 @@ Projek `NADIMu2026` (`qldevnjpedrjicqihzcu`, Tokyo) tidak lagi digunakan oleh ap
 Langkah ini telah dibuat sekali (Tokyo → Singapura, 15/11/2026):
 
 1. Cipta projek baharu.
-2. Pasang semua migrasi dalam `supabase/migrations/` (kini 9) **mengikut turutan nama fail**, menggunakan salah satu cara:
+2. Pasang semua migrasi dalam `supabase/migrations/` (kini 10) **mengikut turutan nama fail**, menggunakan salah satu cara:
    - SQL Editor;
    - `supabase link --project-ref <ref>` kemudian `supabase db push`;
    - MCP `apply_migration`.

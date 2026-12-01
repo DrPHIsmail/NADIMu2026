@@ -29,16 +29,17 @@ Klien hanya memaparkan data dan menghantar permintaan. Ini menyelesaikan punca u
 
 | Jadual (`app.*`) | Isi |
 |---|---|
-| `operations` | Satu operasi ACD: daerah (salah satu `ref_districts`), lokaliti, tarikh, bilangan pasukan, ambang susulan, status DRAF → AKTIF → SELESAI → DISAHKAN |
+| `operations` | Satu operasi ACD: daerah (salah satu `ref_districts`), lokaliti, tarikh, bilangan pasukan, ambang susulan, tempoh pemantauan kendiri (`monitor_days`, lalai 14), status DRAF → AKTIF → SELESAI → DISAHKAN |
 | `ref_districts` | 12 daerah Negeri Perak (rujukan untuk borang operasi dan eksport Excel) |
+| `ref_facilities` | Fasiliti rujukan setiap daerah: klinik kesihatan (`KK`) dan hospital (`HOSPITAL`, Jabatan Kecemasan), telefon, waktu, koordinat, susunan, aktif. Staf membaca senarai daerahnya; pentadbir/penyelia mengemas kini melalui `save_facility`. Penduduk melihatnya hanya melalui `portal_verify`. |
 | `staff_profiles` | Profil staf (pautan ke `auth.users`), peranan, daerah akses (kosong = semua daerah), aktif/tidak |
 | `operation_staff` | Pencalonan petugas (roster) setiap operasi dan pasukan |
 | `premises` | Daftar premis setiap operasi: kod `PRM-<lokaliti>-NNN`, alamat ternormal, koordinat, bendera pendua, `merged_into` |
 | `visits` | Setiap lawatan fizikal (ID dijana peranti), Kod 1/2/3/4/6, saringan, gejala, tindakan lapangan, GPS. Satu lawatan boleh ada beberapa tindakan lapangan; ia disimpan dalam `field_action` dipisahkan `; ` (contoh `Pendidikan Kesihatan; Notis Seksyen 8(1)`). |
 | `visit_contacts` | Data peribadi dari lawatan (dipisahkan, RLS ketat) |
-| `notices`, `notice_tokens` | Notis QR / kad stok dan tokennya (token tiada akses API) |
-| `responses`, `response_contacts` | Respons penduduk dari portal, dan telefon/catatan (dipisahkan) |
-| `tasks` | Satu tugasan susulan setiap premis (peraturan RULE_V1) |
+| `notices`, `notice_tokens` | Notis QR / kad stok dan tokennya (token tiada akses API). `purpose`: `LOCKED` (rumah tidak dapat disaring) atau `MONITOR` (kad pemantauan kendiri isi rumah Kod 1) |
+| `responses`, `response_contacts` | Respons penduduk dari portal, dan telefon/catatan (dipisahkan). `followup_request`: `NONE` / `VISIT` (lawatan ke rumah) / `CALL` (panggilan dahulu), dengan masa pilihan |
+| `tasks` | Satu tugasan susulan setiap premis (peraturan RULE_V2_QR_2026; `last_request_at` mengesan permohonan penduduk yang baharu) |
 | `alerts` | Alert P1 (tanda amaran) sehingga diakui |
 | `report_snapshots` | Salinan beku KPI semasa pengesahan Bahagian D |
 | `audit_log` | Siapa buat apa, bila |
@@ -92,10 +93,29 @@ Semua fungsi tulis lain mengikut corak yang sama: semak peranan, kunci baris, sa
 
 | Jenis | Kod | Kegunaan |
 |---|---|---|
-| Notis premis | `NTC-YYMMDD-XXXXXX` | Dijana untuk premis tertentu (biasanya Kod 2), ditinggalkan di pintu |
+| Notis premis | `NTC-YYMMDD-XXXXXX` | Dijana untuk premis tertentu. Kod 2/4: notis susulan (`LOCKED`, sah ikut `token_ttl_hours`). Kod 1: kad pemantauan kendiri (`MONITOR`, sah `monitor_days`). Satu pautan aktif bagi setiap premis: menukar jenis menggantikan notis lama. |
 | Kad stok | `STK-YYMMDD-XXXXXX` | Dicetak awal (6 setiap A4) dan **dipautkan** ke premis di lapangan, untuk kawasan tanpa liputan data |
 
-Token QR membuka `portal.html?t=<token>`. Portal memanggil `portal_verify` dan `portal_submit` tanpa log masuk. Respons mengemas kini tugasan susulan dan, jika ada tanda amaran, mencipta alert P1 di semua skrin staf.
+Token QR membuka `portal.html?t=<token>` (tambah `&lang=en` untuk Bahasa Inggeris). Portal memanggil `portal_verify` dan `portal_submit` tanpa log masuk.
+
+- **Respons:** mengemas kini tugasan susulan. Jika ada tanda amaran, ia mencipta alert P1 di semua skrin staf dalam transaksi yang sama.
+- **Pautan kekal sah:** respons yang sah memanjangkan tempoh pautan hingga hujung tempoh pemantauan, supaya isi rumah boleh melaporkan gejala baharu dengan QR yang sama.
+- **Fasiliti rujukan:** `portal_verify` memulangkan fasiliti daerah notis.
+  - Ia disusun mengikut jarak dari koordinat premis, atau titik berkumpul operasi jika premis tiada koordinat.
+  - Susunan jarak hanya digunakan apabila semua fasiliti sejenis ada koordinat.
+  - Hanya susunan dipulangkan, bukan jarak, supaya lokasi premis tidak boleh dikira semula.
+- **Skrin keputusan:** portal memaparkan skrin mengikut `severity` (`WARNING` / `SYMPTOM` / `NONE`): butang 999, talian PKD, arah Google Maps, atau senarai semak Aedes.
+
+## Peta operasi dan ringkasan taktikal (dashboard)
+
+- **Peta:** Leaflet 1.9.4 (`web/vendor/leaflet`, BSD-2-Clause) dimuat hanya apabila kad peta dibuka.
+  - Data datang daripada senarai yang sudah ada dalam app (`list_premises`, `list_tasks`, `list_visits`), jadi tiada panggilan API tambahan dan kemas kini masa nyata ikut aliran sedia ada.
+  - Penanda disimpan mengikut premis dan dikemas kini di tempat, jadi popup yang sedang dibaca tidak tertutup.
+  - Jubin peta: `tile.openstreetmap.org`, dengan Referer asal laman sahaja (dasar penggunaan jubin OSM).
+- **Ringkasan taktikal:** `briefItems()` dalam `dashboard.js`.
+  - Peraturan tetap dengan pemberat: P1/P2 terbuka, melebihi ambang 24 jam, liputan berbanding sasaran 80%, respons QR rumah berkunci, takungan Aedes.
+  - Tiga syor yang paling berat dipaparkan; input yang sama sentiasa memberi output yang sama.
+  - Pilihan "Sertakan dalam laporan WhatsApp" diingat di peranti.
 
 URL portal dalam QR = `portalBaseUrl` dalam `web/config.js`. Jika `portalBaseUrl` kosong, URL ialah `portal.html` di lokasi hosting app. **QR yang telah dicetak bergantung pada URL ini**; lihat DEPLOY.
 
@@ -105,5 +125,6 @@ URL portal dalam QR = `portalBaseUrl` dalam `web/config.js`. Jika `portalBaseUrl
 |---|---|
 | `CALC_V1` (indikator) | [INDICATORS_CALC_V1.md](INDICATORS_CALC_V1.md) |
 | `RULE_V1_OP_2026` (susulan) | [RULES_V1.md](RULES_V1.md) |
+| `RULE_V2_QR_2026` (susulan + permohonan penduduk) | [RULES_V1.md](RULES_V1.md#rule_v2_qr_2026-permohonan-penduduk) |
 
 Versi disimpan dalam output dan snapshot. Perubahan takrif pada masa depan perlu versi baharu, bukan suntingan senyap.

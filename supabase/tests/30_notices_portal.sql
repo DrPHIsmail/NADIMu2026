@@ -47,9 +47,10 @@ begin
   r := public.portal_submit(n1 ->> 'token', jsonb_build_object(
          'request_id', req, 'confirmed_premise', true, 'household_size', 4, 'screened_count', 4,
          'symptoms', jsonb_build_array(), 'warning_signs', jsonb_build_array(),
-         'contact_phone', '012-345 6789', 'requested_slot', 'Pagi'));
+         'contact_phone', '012-345 6789', 'requested_slot', 'Pagi', 'followup_request', 'NONE'));
   perform test.eq((r ->> 'ok')::boolean, true, 'resident submission accepted');
   perform test.ok((r ->> 'status_label') like 'Tiada gejala%', 'resident sees a plain-language status');
+  perform test.eq(r ->> 'severity', 'NONE', 'severity drives the advice shown to the resident');
   r := public.portal_submit(n1 ->> 'token', jsonb_build_object('request_id', req, 'confirmed_premise', true,
                                                                'household_size', 4, 'screened_count', 4));
   perform test.eq((r ->> 'replay')::boolean, true, 'double tap is idempotent');
@@ -57,6 +58,8 @@ begin
   perform test.login(v_staff);
   select * into v_task from app.tasks where premise_id = v_prem;
   perform test.eq((select count(*) from app.responses where premise_id = v_prem)::int, 1, 'one response stored');
+  perform test.eq((select requested_slot from app.responses where id = req), null::text,
+                  'a preferred time without a follow-up request is not kept');
   perform test.eq(v_task.rule_priority, 'Tiada gejala dilaporkan', 'no-symptom response gives P5');
   perform test.eq(v_task.task_status, 'Perlu Disemak', 'a new response moves Baharu to Perlu Disemak');
   perform test.eq((select contact_phone from app.response_contacts)::text, '012-345 6789', 'phone kept as text');

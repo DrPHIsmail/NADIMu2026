@@ -1,4 +1,5 @@
-// Tab 3: follow-up tasks (RULE_V1_OP_2026), overrides and status updates.
+// Tab 3: follow-up tasks (RULE_V2_QR_2026: a resident's visit or call request
+// counts as P3 until the household is met), overrides and status updates.
 import { ctx, teamCount, opLocked } from '../ctx.js';
 import { $, esc, toast, priorityBadge, statusBadge, fmtDateTime, mapUrl } from '../util.js';
 import { modalHeader } from '../modal.js';
@@ -33,6 +34,15 @@ export function init() {
     if (b.dataset.action === 'issue') qr.issueForPremise(task.premise_id, { markDelivered: true });
     if (b.dataset.action === 'revisit') startRevisit(task.premise_id);
   });
+}
+
+// A resident's request from the QR portal: purple while it waits for the team.
+function requestBadge(req) {
+  if (!req) return '';
+  const what = req.kind === 'CALL' ? 'Mohon panggilan' : 'Mohon lawatan';
+  const when = req.slot ? ` · ${String(req.slot).split(' (')[0]}` : '';
+  return `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${req.pending ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 border border-slate-300'}"
+    title="${esc(fmtDateTime(req.at))}">${esc(what + when)}${req.pending ? '' : ' (dipenuhi)'}</span>`;
 }
 
 function fillSelect(sel, options, current) {
@@ -78,6 +88,7 @@ function renderList() {
           <span class="text-xs font-bold bg-teal-50 text-teal-900 px-2 py-0.5 rounded border border-teal-200">Pasukan ${esc(t.team)}</span>
           <span class="text-sm font-extrabold">${esc(t.address)}</span><span class="text-xs font-mono text-slate-500">(${esc(t.premise_code)})</span>
           ${t.overdue ? '<span class="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded">MELEBIHI 24J</span>' : ''}
+          ${requestBadge(t.request)}
         </div>
         <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300">Status: ${esc(t.status)}</span>
       </div>
@@ -90,7 +101,7 @@ function renderList() {
         </div>
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 text-[11px]">
           <div><strong>Status lawatan:</strong> ${statusBadge(t.latest_status)}</div>
-          <div><strong>Notis QR:</strong> ${t.notice ? `${esc(t.notice.code)} (${esc(t.notice.status)})` : 'Belum dijana'}</div>
+          <div><strong>Notis QR:</strong> ${t.notice ? `${esc(t.notice.code)} (${esc(t.notice.status)}${t.notice.purpose === 'MONITOR' ? ', pemantauan' : ''})` : 'Belum dijana'}</div>
           <div><strong>Menunggu:</strong> ${t.hours_elapsed != null ? `${esc(t.hours_elapsed)} jam` : '-'}</div>
           <div><strong>Respons QR:</strong> ${esc(t.response_count)}</div>
           ${r ? `<div class="pt-1 border-t border-slate-200"><strong>Terkini:</strong> ${esc(fmtDateTime(r.received_at))}${r.requested_slot ? ` · ${esc(r.requested_slot)}` : ''}</div>

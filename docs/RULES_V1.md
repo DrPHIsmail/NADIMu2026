@@ -26,13 +26,27 @@ Premis Kod 1 tanpa gejala yang tidak pernah berkunci/enggan **tidak** menjana tu
 |---|---|---|
 | P1 | **Segera** | Ada tanda amaran, sama ada dari respons QR atau dikesan petugas. *Melekit*: kekal walaupun respons kemudian tiada tanda amaran. |
 | P2 | **Perlu semakan gejala** | Ada gejala, sama ada dari respons QR atau saringan petugas. *Melekit*. |
-| P3 | **Perlu pengesahan** | Mana-mana respons QR tidak lengkap/bercanggah: premis tidak disahkan, disaring = 0, atau disaring > isi rumah |
+| P3 | **Perlu pengesahan** | Mana-mana respons QR tidak lengkap/bercanggah (premis tidak disahkan, disaring = 0, atau disaring > isi rumah); **atau** (RULE_V2) penduduk memohon lawatan/panggilan yang belum dipenuhi |
 | P4 | **Susulan belum respons** | Tiada respons QR dan premis belum pernah dilawati (Kod 1) |
 | P5 | **Tiada gejala dilaporkan** | Selain di atas: sudah respons tanpa gejala, atau sudah dilawati tanpa gejala |
 
 *Sebab* keutamaan ditulis dalam Bahasa Melayu untuk setiap tugasan. Contohnya: "Tanda amaran dilaporkan (Pendarahan gusi/hidung) — dilaporkan penduduk melalui QR." Bagi P5, sebab turut menyatakan jika hanya sebahagian isi rumah disaring.
 
 **Mengapa melekit?** Tanda amaran yang pernah dilaporkan tidak boleh "hilang" hanya kerana respons kedua tidak menandanya. Hanya manusia boleh menutup tugasan itu, dengan catatan tindakan.
+
+## RULE_V2_QR_2026: permohonan penduduk
+
+Mulai migrasi `resident_followup` (01/12/2026), tugasan disimpan dengan versi `RULE_V2_QR_2026`. Perbezaannya hanya pada permohonan penduduk dari portal QR:
+
+- **Jenis permohonan:** penduduk memilih *Tidak perlu*, *Mohon lawatan ke rumah* atau *Mohon panggilan telefon dahulu*, dengan masa pilihan.
+  - Panggilan tanpa nombor telefon yang sah disimpan sebagai permohonan lawatan.
+  - Laporan kesihatan tidak pernah ditolak kerana permohonan ini.
+  - Halaman portal versi lama hanya meminta masa: masa yang dipilih dikira sebagai permohonan lawatan, atau panggilan bagi "Mohon panggilan telefon terlebih dahulu".
+- **Bila permohonan belum dipenuhi:** permohonan terkini kekal *belum dipenuhi* sehingga pasukan bertemu isi rumah (lawatan Kod 1) selepas permohonan itu.
+- **Kesan pada keutamaan:**
+  - Tanpa gejala, tanda amaran atau respons tidak lengkap: **P3 Perlu pengesahan**, dengan sebab "Penduduk memohon lawatan susulan ke rumah (Petang …) melalui QR. Sahkan masa dengan penduduk."
+  - Bersama P1, P2 atau P3 (tidak lengkap): sebab ditambah "Penduduk juga memohon …".
+- **Kesan pada status:** permohonan **baharu** pada tugasan `Selesai`/`Dibatalkan` **membuka semula** tugasan sebagai `Perlu Disemak`, dengan catatan sistem. Permohonan yang sudah wujud sebelum migrasi tidak membuka semula tugasan.
 
 ## Masa menunggu dan ambang
 
